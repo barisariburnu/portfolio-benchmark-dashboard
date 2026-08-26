@@ -1,3 +1,5 @@
+import type Decimal from "decimal.js"
+
 import type { FxRate, Money, Price, Quantity } from "./money"
 import type { ObservationFreshness, QualityIssue } from "./quality"
 
@@ -85,10 +87,8 @@ export interface Position {
 }
 
 export type ReturnMetric =
-  | { status: "available"; value: DecimalString }
+  | { status: "available"; value: Decimal }
   | { status: "unavailable"; reason: string }
-
-export type DecimalString = string
 
 export interface DividendBreakdown {
   key: string

@@ -28,10 +28,10 @@ before implementation.
 **Independent Test**: Golden real portfolio matches contribution, commission, lots, cash, USD
 value, historical TRY contribution, current TRY value, and return.
 
-- [ ] T010 [P] [US1] Write failing FIFO BUY/SELL/DRIP and oversell tests in tests/unit/domain/portfolio/lots.test.ts
-- [ ] T011 [P] [US1] Write failing USD contribution, commission, cash, and historical TRY tests in tests/unit/domain/portfolio/portfolio.test.ts
-- [ ] T012 [US1] Implement deterministic FIFO lot transitions in src/domain/portfolio/lots.ts
-- [ ] T013 [US1] Implement real portfolio valuation and TRY attribution in src/domain/portfolio/portfolio.ts
+- [X] T010 [P] [US1] Write failing FIFO BUY/SELL/DRIP and oversell tests in tests/unit/domain/portfolio/lots.test.ts
+- [X] T011 [P] [US1] Write failing USD contribution, commission, cash, and historical TRY tests in tests/unit/domain/portfolio/portfolio.test.ts
+- [X] T012 [US1] Implement deterministic FIFO lot transitions in src/domain/portfolio/lots.ts
+- [X] T013 [US1] Implement real portfolio valuation and TRY attribution in src/domain/portfolio/portfolio.ts
 - [ ] T014 [US1] Implement source normalization and analysis orchestration in src/services/portfolio/build-portfolio-analysis.ts
 - [ ] T015 [US1] Write the failing authenticated portfolio response integration test in tests/integration/portfolio-analysis.test.ts
 - [ ] T016 [US1] Replace calculation logic in src/app/api/portfolio/route.ts with buildPortfolioAnalysis and decimal-string responses
