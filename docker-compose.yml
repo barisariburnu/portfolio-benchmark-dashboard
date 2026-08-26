@@ -19,6 +19,8 @@ services:
       AUTH_RATE_LIMIT_MAX_FAILURES: ${AUTH_RATE_LIMIT_MAX_FAILURES:-5}
       AUTH_RATE_LIMIT_WINDOW_SECONDS: ${AUTH_RATE_LIMIT_WINDOW_SECONDS:-900}
       AUTH_RATE_LIMIT_BLOCK_SECONDS: ${AUTH_RATE_LIMIT_BLOCK_SECONDS:-900}
+      BACKUP_DIR: /backups
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
       NODE_ENV: production
     depends_on:
       postgres:
@@ -26,6 +28,8 @@ services:
     networks:
       - portfolio-db
       - portfolio-edge
+    volumes:
+      - "${BACKUP_HOST_DIR:-./backups}:/backups"
     restart: unless-stopped
     healthcheck:
       test:

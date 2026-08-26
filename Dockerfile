@@ -48,11 +48,12 @@ COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/prisma.runtime.config.mjs ./prisma.runtime.config.mjs
 
 # Dependencies for runner
-RUN apk add --no-cache su-exec
+RUN apk add --no-cache su-exec postgresql17-client
 
 # Create and setup entrypoint
 COPY entrypoint.sh ./
-RUN chmod +x entrypoint.sh
+COPY scripts/db-backup.sh scripts/db-restore-smoke.sh ./scripts/
+RUN chmod +x entrypoint.sh scripts/db-backup.sh scripts/db-restore-smoke.sh
 
 EXPOSE 7505
 

@@ -74,12 +74,12 @@ header spoofing, expiry, logout, and rate limiting all pass.
 **Independent Test**: A dump restores into an empty target, reconciles, and the prior release can be
 restored within the runbook target.
 
-- [ ] T032 [P] [US4] Write backup filename, checksum, retention, failure, and restore-smoke tests in tests/integration/postgres/backup.test.ts
-- [ ] T033 [US4] Implement custom-format dump, checksum, permissions, and 30-day retention in scripts/db-backup.sh
-- [ ] T034 [US4] Implement empty-target restore plus migration/reconciliation checks in scripts/db-restore-smoke.sh
+- [X] T032 [P] [US4] Write backup filename, checksum, retention, failure, and restore-smoke tests in tests/integration/postgres/backup.test.ts
+- [X] T033 [US4] Implement custom-format dump, checksum, permissions, and 30-day retention in scripts/db-backup.sh
+- [X] T034 [US4] Implement empty-target restore plus migration/reconciliation checks in scripts/db-restore-smoke.sh
 - [X] T035 [US4] Replace entrypoint db push with prisma generate and prisma migrate deploy in entrypoint.sh and Dockerfile
-- [ ] T036 [US4] Document backup scheduling and restore evidence in docs/runbooks/database-backup-restore.md
-- [ ] T037 [US4] Document preflight, freeze, backup, import, reconcile, smoke, secret rotation, acceptance, and rollback in docs/runbooks/production-cutover.md
+- [X] T036 [US4] Document backup scheduling and restore evidence in docs/runbooks/database-backup-restore.md
+- [X] T037 [US4] Document preflight, freeze, backup, import, reconcile, smoke, secret rotation, acceptance, and rollback in docs/runbooks/production-cutover.md
 - [ ] T038 [US4] Execute the full staging quickstart and save secret-free evidence under .artifacts/cutover-rehearsal/
 
 ## Phase 7: Production Gate

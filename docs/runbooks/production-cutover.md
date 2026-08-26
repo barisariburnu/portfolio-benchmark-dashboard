@@ -1,0 +1,78 @@
+# Production PostgreSQL Cutover and Rollback
+
+This runbook is a release gate. Do not run the cutover merely because staging passed. Record every
+check with timestamps and secret-free output, obtain owner approval immediately before the live
+freeze, and retain the prior release until acceptance.
+
+## 1. Preflight
+
+- Record the current Git commit, previous image tag, Compose file checksum, running container/image
+  IDs, public application origin, and UTC start time.
+- Confirm ports `127.0.0.1:7505` and `127.0.0.1:55437` are reserved for this stack and the public
+  database port is refused using `scripts/network-smoke.sh`.
+- Confirm `APP_PUBLIC_ORIGIN` is the exact public HTTPS origin, registration is disabled, and JWT,
+  admin DB, and app DB secrets are present only in the protected environment.
+- Run typecheck, lint, unit, PostgreSQL integration, authentication e2e, production build, network,
+  and restore suites from the feature quickstart. Any unexplained failure blocks cutover.
+- Confirm free disk space is sufficient for the frozen SQLite copy, PostgreSQL import, two dumps,
+  and temporary restore database.
+
+## 2. Freeze and protect the source
+
+1. Announce the write freeze and stop the old application without deleting its container, image, or
+   SQLite volume/file.
+2. Resolve the exact SQLite source path. Copy it to the protected external backup directory; never
+   operate on a guessed path or a writable live file.
+3. Record SHA-256, byte size, owner/mode, and UTC timestamp for the frozen copy. Verify the checksum
+   after the copy.
+
+## 3. Import and reconcile
+
+1. Start the dedicated PostgreSQL 17 service on loopback and confirm it is healthy.
+2. Apply committed Prisma migrations with `prisma migrate deploy`; never use `db push` or a data-loss
+   flag.
+3. Run the SQLite importer in dry-run mode against the frozen copy. Require a schema-valid report
+   whose status is `VERIFIED`.
+4. Run the importer once with `--apply` into the empty production target. Save the secret-free JSON
+   report and require every ownership, count, monetary, dividend, commission, and quantity check to
+   pass. Rerun detection must report the already-completed import rather than duplicating rows.
+5. Run `/app/scripts/db-backup.sh` immediately and verify the dump checksum.
+6. Restore that dump into a separately named empty database using the restore runbook. Require
+   `RESTORE_STATUS=VERIFIED`, then remove only that temporary database.
+
+## 4. Application smoke and owner acceptance
+
+- Start the new image behind the existing HTTPS proxy. Confirm container health within 60 seconds.
+- Verify public-origin login, Secure/HttpOnly/SameSite cookie attributes, logout, legacy-password
+  Argon2id upgrade, disabled registration, rate limiting, and copied-session revocation.
+- On desktop and mobile widths, verify dashboard totals, USD/TRY view, positions, transactions,
+  lifetime/YTD dividends, benchmark methodology disclosure, chart gaps/freshness, and add/edit flows.
+- Confirm DBeaver works only through the SSH tunnel to `127.0.0.1:55437`.
+- Present the reconciliation evidence and representative pre/post monetary values to the owner.
+  Keep the write freeze until explicit acceptance.
+
+## 5. Secret rotation and release
+
+After owner acceptance, rotate the shared login password, JWT signing secret, PostgreSQL admin
+password, and application-role password using an out-of-band password manager. Restart with the new
+values and verify login again. JWT rotation intentionally invalidates every prior session.
+
+Do not delete the SQLite source yet. Retain its protected checksum copy, the pre-cutover PostgreSQL
+dump, and the prior image for the agreed acceptance window.
+
+## 6. Rollback trigger and procedure
+
+Rollback immediately on failed reconciliation, missing/changed financial data, broken authentication,
+unhealthy startup, or an owner rejection. Target elapsed time is under 15 minutes.
+
+1. Re-enable the write freeze and record the failure and UTC rollback start.
+2. Stop the new application container; do not delete its PostgreSQL volume. Create and checksum a
+   failure-state PostgreSQL dump when the database is healthy enough.
+3. Restore the previous Compose/image references and the exact frozen SQLite source path. Verify the
+   SQLite checksum before starting the prior release.
+4. Start the prior application behind the same proxy and smoke login, portfolio totals, transactions,
+   dividends, and one representative benchmark without accepting writes first.
+5. When the owner confirms the prior state, reopen writes. Record the rollback finish time and prove
+   it met the 15-minute objective.
+6. Preserve all failed-cutover evidence for diagnosis. Never retry production until the defect is
+   fixed and the full staging rehearsal passes again.

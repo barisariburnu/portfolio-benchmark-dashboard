@@ -58,6 +58,10 @@ describe("production Compose security contract", () => {
     expect(app.volumes ?? []).not.toEqual(expect.arrayContaining([
       expect.objectContaining({ target: "/app/data" }),
     ]))
+    expect(app.volumes).toEqual(expect.arrayContaining([
+      expect.objectContaining({ type: "bind", target: "/backups" }),
+    ]))
+    expect(app.environment).toMatchObject({ BACKUP_DIR: "/backups", BACKUP_RETENTION_DAYS: "30" })
     expect(config.networks["portfolio-db"].internal).toBe(true)
     expect(Object.keys(postgres.networks)).toEqual(["portfolio-db"])
     expect(Object.keys(app.networks).sort()).toEqual(["portfolio-db", "portfolio-edge"])
@@ -106,6 +110,8 @@ describe("production Compose security contract", () => {
     expect(entrypoint).toContain("prisma migrate deploy")
     expect(entrypoint).not.toMatch(/prisma\s+db\s+push/)
     expect(entrypoint).not.toContain("accept-data-loss")
+    expect(dockerfile).toContain("postgresql17-client")
+    expect(dockerfile).toContain("scripts/db-backup.sh scripts/db-restore-smoke.sh")
   })
 
   it("ships public-port refusal checks and secret-free DBeaver SSH instructions", () => {
