@@ -3,15 +3,28 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: portfolio-benchmark
+    container_name: portfolio-benchmark-app
     ports:
-      - "7505:7505"
+      - "127.0.0.1:${APP_HOST_PORT:-7505}:7505"
     environment:
-      - DATABASE_URL=file:/app/data/portfolio.db
-      - JWT_SECRET=change-this-secret-in-production
-      - NODE_ENV=production
-    volumes:
-      - ./db:/app/data
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL with the internal postgres hostname}
+      DATABASE_POOL_MAX: ${DATABASE_POOL_MAX:-10}
+      DATABASE_CONNECTION_TIMEOUT_MS: ${DATABASE_CONNECTION_TIMEOUT_MS:-5000}
+      DATABASE_IDLE_TIMEOUT_MS: ${DATABASE_IDLE_TIMEOUT_MS:-60000}
+      JWT_SECRET: ${JWT_SECRET:?Set a random JWT secret of at least 32 bytes}
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-false}
+      SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-portfolio_session}
+      SESSION_TTL_SECONDS: ${SESSION_TTL_SECONDS:-604800}
+      AUTH_RATE_LIMIT_MAX_FAILURES: ${AUTH_RATE_LIMIT_MAX_FAILURES:-5}
+      AUTH_RATE_LIMIT_WINDOW_SECONDS: ${AUTH_RATE_LIMIT_WINDOW_SECONDS:-900}
+      AUTH_RATE_LIMIT_BLOCK_SECONDS: ${AUTH_RATE_LIMIT_BLOCK_SECONDS:-900}
+      NODE_ENV: production
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - portfolio-db
+      - portfolio-edge
     restart: unless-stopped
     healthcheck:
       test:
@@ -27,6 +40,30 @@ services:
       timeout: 10s
       retries: 3
       start_period: 30s
+
+  postgres:
+    image: postgres:17-alpine
+    container_name: portfolio-benchmark-postgres
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-55437}:5432"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-portfolio}
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:?Set the PostgreSQL admin user}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Set a random PostgreSQL admin password}
+      APP_DATABASE_USER: ${APP_DATABASE_USER:-portfolio_app}
+      APP_DATABASE_PASSWORD: ${APP_DATABASE_PASSWORD:?Set a different random application database password}
+    volumes:
+      - portfolio-postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres/init-app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+    networks:
+      - portfolio-db
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
 
   postgres-test:
     image: postgres:17-alpine
@@ -49,8 +86,16 @@ services:
       retries: 20
       start_period: 5s
 
+volumes:
+  portfolio-postgres-data:
+    name: portfolio-benchmark-postgres-data
+
 networks:
+  portfolio-db:
+    name: portfolio-benchmark-db
+    internal: true
+  portfolio-edge:
+    name: portfolio-benchmark-edge
   portfolio-test:
     name: portfolio-benchmark-test
-
-
+    internal: true

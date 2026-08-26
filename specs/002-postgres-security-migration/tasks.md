@@ -45,11 +45,11 @@ report with exact counts, totals, ownership, and open quantities.
 
 **Independent Test**: Host and SSH-tunneled DBeaver access succeed; direct public port access fails.
 
-- [ ] T019 [P] [US2] Write Compose assertions for loopback bindings, unique names, volume, network, roles, and healthchecks in tests/integration/postgres/compose.test.ts
-- [ ] T020 [US2] Add the dedicated PostgreSQL 17 service, named volume/network, least-privilege app role, and 127.0.0.1:55437 publication to docker-compose.yml
-- [ ] T021 [US2] Bind the application host port to 127.0.0.1 and retain HTTPS proxy routing in docker-compose.yml and Caddyfile
-- [ ] T022 [US2] Add public-port refusal and local-port success checks to scripts/network-smoke.sh
-- [ ] T023 [US2] Document exact DBeaver SSH-tunnel fields and role boundaries without secrets in docs/runbooks/postgres-dbeaver.md
+- [X] T019 [P] [US2] Write Compose assertions for loopback bindings, unique names, volume, network, roles, and healthchecks in tests/integration/postgres/compose.test.ts
+- [X] T020 [US2] Add the dedicated PostgreSQL 17 service, named volume/network, least-privilege app role, and 127.0.0.1:55437 publication to docker-compose.yml
+- [X] T021 [US2] Bind the application host port to 127.0.0.1 and retain HTTPS proxy routing in docker-compose.yml and Caddyfile
+- [X] T022 [US2] Add public-port refusal and local-port success checks to scripts/network-smoke.sh
+- [X] T023 [US2] Document exact DBeaver SSH-tunnel fields and role boundaries without secrets in docs/runbooks/postgres-dbeaver.md
 
 **Checkpoint**: DBeaver works only through the approved local/SSH path.
 

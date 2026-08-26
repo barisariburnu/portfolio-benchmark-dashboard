@@ -15,11 +15,14 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-# Generate Prisma client
-RUN DATABASE_URL=file:./dummy.db npx prisma generate
+# Generate Prisma client without contacting a database.
+RUN DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build npx prisma generate
 
 # Build Next.js (uses standalone output defined in next.config.ts)
-RUN DATABASE_URL=file:./dummy.db npm run build
+RUN DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build \
+    JWT_SECRET=build-only-secret-with-at-least-32-bytes \
+    ALLOW_REGISTRATION=false \
+    npm run build
 
 # ── Production ────────────────────────────────────────────────────────────────
 FROM base AS runner
@@ -49,10 +52,7 @@ RUN apk add --no-cache su-exec
 COPY entrypoint.sh ./
 RUN chmod +x entrypoint.sh
 
-# Create data directory for SQLite
-RUN mkdir -p /app/data
-
 EXPOSE 7505
 
-# Run as root to fix permissions in entrypoint, then su-exec to nextjs
+# Run as root for the migration entrypoint, then su-exec to nextjs.
 ENTRYPOINT ["./entrypoint.sh"]
