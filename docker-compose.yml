@@ -28,4 +28,29 @@ services:
       retries: 3
       start_period: 30s
 
+  postgres-test:
+    image: postgres:17-alpine
+    profiles: ["test"]
+    container_name: portfolio-benchmark-postgres-test
+    ports:
+      - "127.0.0.1:${POSTGRES_TEST_HOST_PORT:-55438}:5432"
+    environment:
+      POSTGRES_DB: portfolio_test
+      POSTGRES_USER: portfolio_test_admin
+      POSTGRES_PASSWORD: ${POSTGRES_TEST_PASSWORD:-portfolio_test_only}
+    tmpfs:
+      - /var/lib/postgresql/data
+    networks:
+      - portfolio-test
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U portfolio_test_admin -d portfolio_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+networks:
+  portfolio-test:
+    name: portfolio-benchmark-test
+
 

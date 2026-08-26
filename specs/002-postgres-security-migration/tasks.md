@@ -9,19 +9,19 @@ must fail under test before implementation.
 
 ## Phase 1: Setup
 
-- [ ] T001 Standardize the repository on npm; add @prisma/adapter-pg, pg, @node-rs/argon2, tsx, and test dependencies; retain better-sqlite3 only for migration tooling; generate package-lock.json; verify install/build; and only then remove bun.lock
-- [ ] T002 [P] Add validated non-secret configuration keys and localhost examples to .env.example
-- [ ] T003 [P] Add PostgreSQL unit/integration/e2e scripts to package.json
-- [ ] T004 Add an isolated postgres-test service and healthcheck to docker-compose.yml
+- [X] T001 Standardize the repository on npm; add @prisma/adapter-pg, pg, @node-rs/argon2, tsx, and test dependencies; retain better-sqlite3 only for migration tooling; generate package-lock.json; verify install/build; and only then remove bun.lock
+- [X] T002 [P] Add validated non-secret configuration keys and localhost examples to .env.example
+- [X] T003 [P] Add PostgreSQL unit/integration/e2e scripts to package.json
+- [X] T004 Add an isolated postgres-test service and healthcheck to docker-compose.yml
 
 ## Phase 2: Foundational Persistence
 
-- [ ] T005 [P] Write failing required-secret, URL, port, and registration configuration tests in tests/unit/env.test.ts
-- [ ] T006 Implement fail-fast typed environment parsing in src/lib/env.ts
-- [ ] T007 Write failing Decimal round-trip, ownership, uniqueness, and event-relationship tests in tests/integration/postgres/schema.test.ts
-- [ ] T008 Replace the SQLite provider and Float schema with PostgreSQL, Decimal fields, required user ownership, CapitalFlow, Trade, DividendEvent, BenchmarkDefinition, observation, and AuthThrottle models in prisma/schema.prisma
-- [ ] T009 Generate and review the initial PostgreSQL migration in prisma/migrations/ and commit migration_lock.toml
-- [ ] T010 Replace src/lib/db.ts with PrismaPg adapter construction and bounded pg pool configuration
+- [X] T005 [P] Write failing required-secret, URL, port, and registration configuration tests in tests/unit/env.test.ts
+- [X] T006 Implement fail-fast typed environment parsing in src/lib/env.ts
+- [X] T007 Write failing Decimal round-trip, ownership, uniqueness, and event-relationship tests in tests/integration/postgres/schema.test.ts
+- [X] T008 Replace the SQLite provider and Float schema with PostgreSQL, Decimal fields, required user ownership, CapitalFlow, Trade, DividendEvent, BenchmarkDefinition, observation, and AuthThrottle models in prisma/schema.prisma
+- [X] T009 Generate and review the initial PostgreSQL migration in prisma/migrations/ and commit migration_lock.toml
+- [X] T010 Replace src/lib/db.ts with PrismaPg adapter construction and bounded pg pool configuration
 
 **Checkpoint**: An empty disposable PostgreSQL target migrates and passes schema tests.
 

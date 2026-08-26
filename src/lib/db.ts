@@ -1,23 +1,34 @@
-import { PrismaClient } from '@prisma/client'
-import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3'
+import { PrismaPg } from "@prisma/adapter-pg"
+import { PrismaClient } from "@prisma/client"
+import { Pool } from "pg"
 
-const globalForPrisma = globalThis as unknown as {
-  prisma: PrismaClient | undefined
+import { getEnvironment } from "./env"
+
+const environment = getEnvironment()
+
+const globalForDatabase = globalThis as unknown as {
+  portfolioDb?: PrismaClient
+  portfolioDbPool?: Pool
 }
 
-const SCHEMA_VERSION = 'v2-user-model'
+export const dbPool = globalForDatabase.portfolioDbPool ?? new Pool({
+  connectionString: environment.databaseUrl,
+  max: environment.databasePoolMax,
+  connectionTimeoutMillis: environment.databaseConnectionTimeoutMs,
+  idleTimeoutMillis: environment.databaseIdleTimeoutMs,
+  allowExitOnIdle: environment.nodeEnv !== "production",
+  application_name: "portfolio-benchmark-dashboard",
+  options: "-c statement_timeout=30000 -c idle_in_transaction_session_timeout=30000",
+})
 
-function createClient() {
-  const url = process.env.DATABASE_URL || 'file:db/portfolio.db'
-  const adapter = new PrismaBetterSqlite3({ url })
-  
-  return new PrismaClient({ adapter })
-}
+const adapter = new PrismaPg(dbPool)
 
-export const db =
-  (globalForPrisma as Record<string, unknown>)[`prisma_${SCHEMA_VERSION}`] as PrismaClient | undefined ??
-  createClient()
+export const db = globalForDatabase.portfolioDb ?? new PrismaClient({
+  adapter,
+  log: environment.nodeEnv === "development" ? ["warn", "error"] : ["error"],
+})
 
-if (process.env.NODE_ENV !== 'production') {
-  (globalForPrisma as Record<string, unknown>)[`prisma_${SCHEMA_VERSION}`] = db
+if (environment.nodeEnv !== "production") {
+  globalForDatabase.portfolioDb = db
+  globalForDatabase.portfolioDbPool = dbPool
 }

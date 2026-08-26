@@ -3,51 +3,176 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
+}
+
+enum PasswordScheme {
+  ARGON2ID
+  LEGACY_SHA256
+}
+
+enum CapitalFlowKind {
+  DEPOSIT
+  WITHDRAWAL
+}
+
+enum TradeKind {
+  BUY
+  SELL
+}
+
+enum DividendKind {
+  DRIP
+  CASH
+}
+
+enum ObservationFreshness {
+  FRESH
+  STALE
 }
 
 model User {
-  id           String        @id @default(cuid())
-  username     String        @unique
-  password     String
-  displayName  String?
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
-  settings     Setting[]
-  transactions Transaction[]
-}
-
-model Transaction {
-  id           String   @id @default(cuid())
-  type         String
-  symbol       String
-  date         DateTime
-  price        Float
-  quantity     Float
-  commission   Float    @default(0)
-  notes        String?
-  exchangeRate Float    @default(0)
-  totalUSD     Float    @default(0)
-  totalTRY     Float    @default(0)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  userId       String?
-  user         User?    @relation(fields: [userId], references: [id])
-
-  @@index([symbol])
-  @@index([date])
-  @@index([type])
-  @@index([userId])
+  id                   String                @id @default(cuid())
+  username             String                @unique
+  passwordHash         String
+  passwordScheme       PasswordScheme        @default(ARGON2ID)
+  displayName          String?
+  createdAt            DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime              @default(now()) @updatedAt @db.Timestamptz(3)
+  settings             Setting[]
+  capitalFlows         CapitalFlow[]
+  trades               Trade[]
+  dividends            DividendEvent[]
+  benchmarkDefinitions BenchmarkDefinition[]
 }
 
 model Setting {
   id        String   @id @default(cuid())
+  userId    String
   key       String
   value     String
-  updatedAt DateTime @updatedAt
-  userId    String?
-  user      User?    @relation(fields: [userId], references: [id])
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([key, userId])
+  @@unique([userId, key])
   @@index([userId])
+}
+
+model CapitalFlow {
+  id             String          @id @default(cuid())
+  userId         String
+  kind           CapitalFlowKind
+  marketDate     DateTime        @db.Date
+  amountUSD      Decimal         @db.Decimal(24, 6)
+  sequence       Int             @default(0)
+  idempotencyKey String?
+  notes          String?
+  createdAt      DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime        @default(now()) @updatedAt @db.Timestamptz(3)
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trade          Trade?
+
+  @@unique([id, userId])
+  @@unique([userId, idempotencyKey])
+  @@index([userId, marketDate])
+  @@index([userId, kind, marketDate])
+}
+
+model Trade {
+  id            String       @id @default(cuid())
+  userId        String
+  kind          TradeKind
+  symbol        String
+  marketDate    DateTime     @db.Date
+  priceUSD      Decimal      @db.Decimal(24, 8)
+  quantity      Decimal      @db.Decimal(30, 12)
+  commissionUSD Decimal      @default(0) @db.Decimal(24, 6)
+  capitalFlowId String?      @unique
+  sequence      Int          @default(0)
+  notes         String?
+  createdAt     DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime     @default(now()) @updatedAt @db.Timestamptz(3)
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  capitalFlow   CapitalFlow? @relation(fields: [capitalFlowId, userId], references: [id, userId], onDelete: Restrict)
+
+  @@unique([capitalFlowId, userId])
+  @@index([userId, marketDate])
+  @@index([userId, symbol, marketDate])
+  @@index([capitalFlowId, userId])
+}
+
+model DividendEvent {
+  id                   String       @id @default(cuid())
+  userId               String
+  kind                 DividendKind
+  symbol               String
+  marketDate           DateTime     @db.Date
+  grossUSD             Decimal?     @db.Decimal(24, 6)
+  withholdingUSD       Decimal?     @db.Decimal(24, 6)
+  netUSD               Decimal      @db.Decimal(24, 6)
+  reinvestmentPriceUSD Decimal?     @db.Decimal(24, 8)
+  reinvestedQuantity   Decimal?     @db.Decimal(30, 12)
+  sequence             Int          @default(0)
+  idempotencyKey       String?
+  notes                String?
+  createdAt            DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime     @default(now()) @updatedAt @db.Timestamptz(3)
+  user                 User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, marketDate])
+  @@index([userId, symbol, marketDate])
+  @@index([userId, kind, marketDate])
+}
+
+model MarketObservation {
+  id               String               @id @default(cuid())
+  symbol           String
+  marketDate       DateTime             @db.Date
+  source           String
+  closeUSD         Decimal?             @db.Decimal(24, 8)
+  adjustedCloseUSD Decimal?             @db.Decimal(24, 8)
+  freshness        ObservationFreshness
+  fetchedAt        DateTime             @db.Timestamptz(3)
+
+  @@unique([symbol, marketDate, source])
+  @@index([symbol, marketDate])
+}
+
+model FxObservation {
+  id         String               @id @default(cuid())
+  pair       String
+  marketDate DateTime             @db.Date
+  source     String
+  rate       Decimal              @db.Decimal(24, 8)
+  freshness  ObservationFreshness
+  fetchedAt  DateTime             @db.Timestamptz(3)
+
+  @@unique([pair, marketDate, source])
+  @@index([pair, marketDate])
+}
+
+model BenchmarkDefinition {
+  id                 String   @id @default(cuid())
+  userId             String
+  symbol             String
+  displayName        String
+  sortOrder          Int      @default(0)
+  methodologyVersion String   @default("pure-adjusted-close")
+  createdAt          DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, symbol])
+  @@index([userId, sortOrder])
+}
+
+model AuthThrottle {
+  keyHash         String    @id
+  failedCount     Int       @default(0)
+  windowStartedAt DateTime  @db.Timestamptz(3)
+  blockedUntil    DateTime? @db.Timestamptz(3)
+  updatedAt       DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@index([blockedUntil])
 }
