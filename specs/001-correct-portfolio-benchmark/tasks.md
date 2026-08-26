@@ -61,8 +61,8 @@ capital flows and adjusted observations.
 **Independent Test**: Lifetime, YTD, symbol, type, gross, withholding, net, USD, and historical TRY
 totals reconcile without changing external capital.
 
-- [ ] T027 [P] [US3] Write failing DRIP/cash, legacy-net, withholding, calendar-year, and no-double-count tests in tests/unit/domain/portfolio/dividends.test.ts
-- [ ] T028 [US3] Implement dividend validation, aggregation, and reconciliation in src/domain/portfolio/dividends.ts
+- [X] T027 [P] [US3] Write failing DRIP/cash, legacy-net, withholding, calendar-year, and no-double-count tests in tests/unit/domain/portfolio/dividends.test.ts
+- [X] T028 [US3] Implement dividend validation, aggregation, and reconciliation in src/domain/portfolio/dividends.ts
 - [ ] T029 [US3] Add dividend summary output to src/services/portfolio/build-portfolio-analysis.ts
 - [ ] T030 [US3] Implement authenticated dividend summary GET behavior in src/app/api/dividends/route.ts
 - [ ] T031 [US3] Add mixed-year dividend integration assertions to tests/integration/portfolio-analysis.test.ts

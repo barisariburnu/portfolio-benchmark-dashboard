@@ -93,16 +93,16 @@ export type ReturnMetric =
 export interface DividendBreakdown {
   key: string
   netUSD: Money
-  netTRY: Money
+  netTRY?: Money
   grossUSD?: Money
   withholdingUSD?: Money
 }
 
 export interface DividendSummary {
   lifetimeNetUSD: Money
-  lifetimeNetTRY: Money
+  lifetimeNetTRY?: Money
   yearToDateNetUSD: Money
-  yearToDateNetTRY: Money
+  yearToDateNetTRY?: Money
   knownGrossUSD: Money
   knownWithholdingUSD: Money
   bySymbol: readonly DividendBreakdown[]
