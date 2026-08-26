@@ -3,7 +3,6 @@
 import { useState } from "react"
 import dynamic from "next/dynamic"
 import { useQueryClient } from "@tanstack/react-query"
-import { ListPlusIcon } from "lucide-react"
 
 import { AssetsPanel } from "./assets-panel"
 import { BenchmarksPanel } from "./benchmarks-panel"
@@ -14,13 +13,16 @@ import { DividendsPanel } from "./dividends-panel"
 import { KpiGrid } from "./kpi-grid"
 import { OverviewPanel } from "./overview-panel"
 import { QualityAlert } from "./quality-alert"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { TransactionsPanel } from "./transactions-panel"
+import { EventDialog } from "@/components/events/event-dialog"
+import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { dashboardQueryKeys } from "@/lib/api/client"
 import { useDashboardFilters, type DashboardTab } from "@/hooks/use-dashboard-filters"
 import { useDividendSummary, type DividendFilters } from "@/hooks/use-dividend-summary"
 import { usePortfolioAnalysis, usePortfolioTimeseries } from "@/hooks/use-portfolio-analysis"
+import { useSourceEvents } from "@/hooks/use-source-events"
 
 const PerformanceExplorer = dynamic(
   () => import("./performance-explorer").then((module) => module.PerformanceExplorer),
@@ -36,9 +38,11 @@ export function DashboardShell() {
   const portfolioQuery = usePortfolioAnalysis()
   const seriesQuery = usePortfolioTimeseries()
   const [dividendFilters, setDividendFilters] = useState<DividendFilters>({ kind: "ALL" })
+  const [eventDialogOpen, setEventDialogOpen] = useState(false)
   const dividendQuery = useDividendSummary({ ...dividendFilters, asOf: portfolioQuery.data?.asOf })
+  const eventsQuery = useSourceEvents()
   const queryClient = useQueryClient()
-  const refreshing = portfolioQuery.isFetching || seriesQuery.isFetching
+  const refreshing = portfolioQuery.isFetching || seriesQuery.isFetching || dividendQuery.isFetching || eventsQuery.isFetching
 
   async function refresh() {
     await Promise.all([
@@ -63,7 +67,7 @@ export function DashboardShell() {
       <DashboardHeader
         asOf={analysis.asOf}
         currency={filters.currency}
-        onAdd={() => filters.setActiveTab("transactions")}
+        onAdd={() => setEventDialogOpen(true)}
         onCurrencyChange={filters.setCurrency}
         onRefresh={refresh}
         refreshing={refreshing}
@@ -88,8 +92,12 @@ export function DashboardShell() {
               : <DataRegionState description={dividendQuery.error instanceof Error ? dividendQuery.error.message : "Temettü filtresi uygulanıyor."} state={dividendQuery.isError ? "error" : "loading"} />}
             </TabsContent>
             <TabsContent value="benchmark"><BenchmarksPanel analysis={analysis} currency={filters.currency} /></TabsContent>
-            <TabsContent value="transactions"><Card><CardHeader><CardTitle>İşlemler</CardTitle><CardDescription>USD katkı, alım, satış, temettü ve çekim kayıtları.</CardDescription></CardHeader><CardContent><div className="flex items-center gap-2 text-sm text-muted-foreground"><ListPlusIcon className="size-4" />Yeni kayıt formu bu panelde açılacak.</div></CardContent></Card></TabsContent>
+            <TabsContent value="transactions">{eventsQuery.data
+              ? <TransactionsPanel events={eventsQuery.data} />
+              : <DataRegionState description={eventsQuery.error instanceof Error ? eventsQuery.error.message : "İşlem geçmişi yükleniyor."} state={eventsQuery.isError ? "error" : "loading"} />}
+            </TabsContent>
           </Tabs>
+          <EventDialog analysis={analysis} onOpenChange={setEventDialogOpen} open={eventDialogOpen} />
         </>
       )}
     </main>

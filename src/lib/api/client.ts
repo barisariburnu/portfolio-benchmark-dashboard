@@ -27,7 +27,9 @@ export async function fetchJson<T>(url: string, schema: ZodType<T>, init?: Reque
 }
 
 export const dashboardQueryKeys = {
+  portfolioRoot: ["portfolio"] as const,
   portfolio: (asOf?: string) => ["portfolio", asOf ?? "latest"] as const,
+  timeseriesRoot: ["portfolio-timeseries"] as const,
   timeseries: (asOf?: string) => ["portfolio-timeseries", asOf ?? "latest"] as const,
   dividendsRoot: ["dividends"] as const,
   dividends: (filters: { asOf?: string; from?: string; to?: string; symbol?: string; kind?: string } = {}) => [

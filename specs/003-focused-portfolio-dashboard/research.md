@@ -91,6 +91,8 @@ The project uses the Radix-backed shadcn registry. Documentation resolved with
   `https://ui.shadcn.com/docs/components/radix/{field|empty|spinner|input-group}`
 - Table, Chart, Separator:
   `https://ui.shadcn.com/docs/components/radix/{table|chart|separator}`
+- Select:
+  `https://ui.shadcn.com/docs/components/radix/select`
 
 The corresponding example sources resolve under
 `https://ui.shadcn.com/code/apps/v4/registry/bases/radix/examples/<component>-example.tsx`.

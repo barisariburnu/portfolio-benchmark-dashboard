@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { DashboardShell } from "@/components/dashboard/dashboard-shell"
@@ -28,6 +29,9 @@ vi.mock("@/hooks/use-portfolio-analysis", () => ({
 vi.mock("@/hooks/use-dividend-summary", () => ({
   useDividendSummary: () => ({ data: analysis.dividends, isLoading: false, isError: false, isFetching: false }),
 }))
+vi.mock("@/hooks/use-source-events", () => ({
+  useSourceEvents: () => ({ data: [], isLoading: false, isError: false, isFetching: false }),
+}))
 
 function renderShell() {
   return render(<QueryClientProvider client={new QueryClient()}><DashboardShell /></QueryClientProvider>)
@@ -48,10 +52,17 @@ describe("DashboardShell", () => {
     ["assets", "Açık Varlıklar"],
     ["dividends", "Temettü Geliri"],
     ["benchmark", "Saf Alternatifler"],
+    ["transactions", "İşlem Geçmişi"],
   ] as const)("renders the real %s panel", (tab, heading) => {
     activeTab = tab
     renderShell()
     expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument()
+  })
+
+  it("opens the event dialog from the primary action", async () => {
+    renderShell()
+    await userEvent.click(screen.getByRole("button", { name: "İşlem Ekle" }))
+    expect(screen.getByRole("dialog", { name: "Yeni İşlem" })).toBeInTheDocument()
   })
 
   it("connects dividend filters to the server-backed dividend region", () => {

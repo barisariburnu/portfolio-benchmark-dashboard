@@ -72,14 +72,14 @@ views reconcile under every filter.
 **Independent Test**: Combined investment, DRIP, cash dividend, sale, withdrawal, validation, and
 reversal flows work with keyboard and mobile viewport.
 
-- [ ] T029 [P] [US4] Write failing draft preservation, field error, and request mapping tests in tests/components/events/event-forms.test.tsx
-- [ ] T030 [US4] Implement accessible Dialog/Drawer routing by event type in src/components/events/event-dialog.tsx
-- [ ] T031 [US4] Implement linked USD DEPOSIT plus BUY FieldGroup form in src/components/events/investment-form.tsx
-- [ ] T032 [US4] Refactor DRIP/cash gross-withholding-net form into src/components/events/dividend-form.tsx and retire src/components/dividend-form.tsx after parity
-- [ ] T033 [US4] Implement available-quantity-aware sale form in src/components/events/sale-form.tsx
-- [ ] T034 [US4] Implement available-cash-aware withdrawal form in src/components/events/withdrawal-form.tsx
-- [ ] T035 [US4] Implement responsive event history and reversal AlertDialog in src/components/dashboard/transactions-panel.tsx
-- [ ] T036 [US4] Scope TanStack Query invalidation to affected summary, series, dividend, and event keys in src/components/events/event-dialog.tsx
+- [x] T029 [P] [US4] Write failing draft preservation, field error, and request mapping tests in tests/components/events/event-forms.test.tsx
+- [x] T030 [US4] Implement accessible Dialog/Drawer routing by event type in src/components/events/event-dialog.tsx
+- [x] T031 [US4] Implement linked USD DEPOSIT plus BUY FieldGroup form in src/components/events/investment-form.tsx
+- [x] T032 [US4] Refactor DRIP/cash gross-withholding-net form into src/components/events/dividend-form.tsx and retire src/components/dividend-form.tsx after parity
+- [x] T033 [US4] Implement available-quantity-aware sale form in src/components/events/sale-form.tsx
+- [x] T034 [US4] Implement available-cash-aware withdrawal form in src/components/events/withdrawal-form.tsx
+- [x] T035 [US4] Implement responsive event history and reversal AlertDialog in src/components/dashboard/transactions-panel.tsx
+- [x] T036 [US4] Scope TanStack Query invalidation to affected summary, series, dividend, and event keys in src/components/events/event-dialog.tsx
 
 ## Phase 7: Accessibility, Responsive, and Visual QA
 

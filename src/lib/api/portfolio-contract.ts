@@ -134,6 +134,7 @@ const sourceEventSchema = z.discriminatedUnion("eventType", [
   z.object({ ...sourceBase, eventType: z.literal("TRADE"), kind: z.enum(["BUY", "SELL"]), symbol: z.string(), priceUSD: decimalStringSchema, quantity: decimalStringSchema, commissionUSD: decimalStringSchema, capitalFlowId: z.string().optional() }),
   z.object({ ...sourceBase, eventType: z.literal("DIVIDEND"), kind: z.enum(["DRIP", "CASH"]), symbol: z.string(), grossUSD: decimalStringSchema.optional(), withholdingUSD: decimalStringSchema.optional(), netUSD: decimalStringSchema, reinvestmentPriceUSD: decimalStringSchema.optional(), reinvestedQuantity: decimalStringSchema.optional() }),
 ])
+export const sourceEventsSchema = z.array(sourceEventSchema)
 
 export type PortfolioAnalysisDto = z.infer<typeof portfolioAnalysisSchema>
 export type DividendSummaryDto = z.infer<typeof dividendSummarySchema>
@@ -150,7 +151,7 @@ export function parseDividendSummary(value: unknown): DividendSummaryDto {
 }
 
 export function parseSourceEvents(value: unknown): SourceEventDto[] {
-  return z.array(sourceEventSchema).parse(value)
+  return sourceEventsSchema.parse(value)
 }
 
 export function parsePerformanceSeries(value: unknown): PerformanceSeriesDto {
