@@ -30,14 +30,14 @@ must fail under test before implementation.
 **Independent Test**: The legacy fixture imports into an empty target and produces a VERIFIED
 report with exact counts, totals, ownership, and open quantities.
 
-- [ ] T011 [P] [US1] Create a scrubbed deterministic SQLite migration fixture at tests/fixtures/legacy-portfolio.db
-- [ ] T012 [P] [US1] Write failing JSON-schema and required-check tests in tests/integration/postgres/reconciliation-report.test.ts
-- [ ] T013 [US1] Write failing dry-run, apply, idempotency, orphan, precision, and rollback tests in tests/integration/postgres/sqlite-import.test.ts
-- [ ] T014 [US1] Implement frozen-source checksum, empty-target guard, and transactional importer in scripts/migrate-sqlite-to-postgres.ts
-- [ ] T015 [US1] Implement legacy BUY-to-DEPOSIT and DRIP/cash-to-DividendEvent normalization in scripts/migrate-sqlite-to-postgres.ts
-- [ ] T016 [US1] Implement exact counts, ownership, totals, quantities, and sampled-value comparisons in scripts/reconcile-migration.ts
-- [ ] T017 [US1] Emit and validate reconciliation-report.schema.json output from both dry-run and apply modes
-- [ ] T018 [US1] Run the importer against a copy of db/portfolio.db and save only the secret-free report under .artifacts/migration/
+- [X] T011 [P] [US1] Create a scrubbed deterministic SQLite migration fixture at tests/fixtures/legacy-portfolio.db
+- [X] T012 [P] [US1] Write failing JSON-schema and required-check tests in tests/integration/postgres/reconciliation-report.test.ts
+- [X] T013 [US1] Write failing dry-run, apply, idempotency, orphan, precision, and rollback tests in tests/integration/postgres/sqlite-import.test.ts
+- [X] T014 [US1] Implement frozen-source checksum, empty-target guard, and transactional importer in scripts/migrate-sqlite-to-postgres.ts
+- [X] T015 [US1] Implement legacy BUY-to-DEPOSIT and DRIP/cash-to-DividendEvent normalization in scripts/migrate-sqlite-to-postgres.ts
+- [X] T016 [US1] Implement exact counts, ownership, totals, quantities, and sampled-value comparisons in scripts/reconcile-migration.ts
+- [X] T017 [US1] Emit and validate reconciliation-report.schema.json output from both dry-run and apply modes
+- [X] T018 [US1] Run the importer against a copy of db/portfolio.db and save only the secret-free report under .artifacts/migration/
 
 **Checkpoint**: Production-copy migration is VERIFIED; no live cutover occurs.
 

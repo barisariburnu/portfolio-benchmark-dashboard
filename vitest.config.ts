@@ -28,6 +28,9 @@ export default defineConfig({
           ...deterministicTestOptions,
           name: "node",
           environment: "node",
+          // PostgreSQL integration files share one disposable database and must not truncate
+          // each other's fixtures while the full node project is running.
+          fileParallelism: false,
           include: [
             "tests/unit/**/*.test.ts",
             "tests/contract/**/*.test.ts",

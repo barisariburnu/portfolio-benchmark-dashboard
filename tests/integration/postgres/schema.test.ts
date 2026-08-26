@@ -98,4 +98,14 @@ describe("PostgreSQL portfolio schema", () => {
       "23503",
     )
   })
+
+  it("accepts a DRIP whose net amount is the six-decimal rounded reinvestment value", async () => {
+    await pool.query(`insert into "User" (id, username, "passwordHash", "passwordScheme", "updatedAt") values ('u1', 'owner', 'hash', 'ARGON2ID', now())`)
+    await expect(pool.query(`
+      insert into "DividendEvent" (
+        id, "userId", kind, symbol, "marketDate", "netUSD", "reinvestmentPriceUSD",
+        "reinvestedQuantity", sequence, "updatedAt"
+      ) values ('d1', 'u1', 'DRIP', 'VTI', current_date, 12.648905, 102.45678900, 0.123456000000, 1, now())
+    `)).resolves.toMatchObject({ rowCount: 1 })
+  })
 })
