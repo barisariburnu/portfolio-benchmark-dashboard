@@ -1,57 +1,15 @@
 import { describe, expect, it } from "vitest"
 
 import { buildPortfolioAnalysis } from "@/services/portfolio/build-portfolio-analysis"
-import type { PortfolioRepositories } from "@/services/portfolio/repositories"
 import { goldenPortfolio } from "../../fixtures/golden-portfolio"
-import { typedGoldenInput } from "../../helpers/typed-golden-portfolio"
-
-function inMemoryRepositories(): PortfolioRepositories {
-  const input = typedGoldenInput()
-  return {
-    sourceEvents: {
-      async listForUser() {
-        return {
-          capitalFlows: input.capitalFlows,
-          trades: input.trades,
-          dividends: input.dividends,
-        }
-      },
-    },
-    marketData: {
-      async listMarketObservations(symbol, fromDate, throughDate) {
-        return input.marketObservations.filter((observation) => (
-          observation.symbol === symbol
-          && observation.marketDate >= fromDate
-          && observation.marketDate <= throughDate
-        ))
-      },
-      async listFxObservations(_pair, fromDate, throughDate) {
-        return input.fxObservations.filter((observation) => (
-          observation.marketDate >= fromDate && observation.marketDate <= throughDate
-        ))
-      },
-    },
-    benchmarks: {
-      async listForUser() {
-        return [{
-          id: "benchmark-vti",
-          userId: goldenPortfolio.userId,
-          symbol: "VTI",
-          displayName: "Total US Market",
-          sortOrder: 1,
-          methodologyVersion: "pure-adjusted-close" as const,
-        }]
-      },
-    },
-  }
-}
+import { createGoldenRepositories } from "../../helpers/golden-repositories"
 
 describe("portfolio analysis orchestration", () => {
   it("combines real portfolio, pure benchmark, dividends, signed comparison, and returns", async () => {
     const response = await buildPortfolioAnalysis({
       userId: goldenPortfolio.userId,
       asOf: goldenPortfolio.asOf,
-      repositories: inMemoryRepositories(),
+      repositories: createGoldenRepositories(),
     })
 
     expect(response.methodVersion).toBe("pure-alternative-v1")
@@ -66,7 +24,7 @@ describe("portfolio analysis orchestration", () => {
   })
 
   it("rejects source events owned by another user", async () => {
-    const repositories = inMemoryRepositories()
+    const repositories = createGoldenRepositories()
     const original = repositories.sourceEvents.listForUser
     repositories.sourceEvents.listForUser = async (userId, throughDate) => {
       const events = await original(userId, throughDate)

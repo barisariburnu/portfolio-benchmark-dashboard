@@ -76,14 +76,14 @@ match the golden fixture.
 
 - [X] T032 [P] [US4] Write failing XIRR convergence/precondition and TWR subperiod tests in tests/unit/domain/portfolio/returns.test.ts
 - [X] T033 [US4] Implement bracketed XIRR and external-flow-split TWR in src/domain/portfolio/returns.ts
-- [ ] T034 [US4] Write failing daily series, event-marker, and missing-data tests in tests/unit/services/build-performance-series.test.ts
-- [ ] T035 [US4] Implement reproducible time-series orchestration in src/services/portfolio/build-performance-series.ts
+- [X] T034 [US4] Write failing daily series, event-marker, and missing-data tests in tests/unit/services/build-performance-series.test.ts
+- [X] T035 [US4] Implement reproducible time-series orchestration in src/services/portfolio/build-performance-series.ts
 - [ ] T036 [US4] Replace src/app/api/portfolio/timeseries/route.ts calculations with the new series service
 
 ## Phase 7: Polish and Removal
 
 - [ ] T037 [P] Update API methodology and decimal-string documentation in README.md
-- [ ] T038 Add and pass a fixture-backed performance test proving the complete portfolio analysis response is produced in under 1 second in tests/performance/portfolio-analysis.test.ts
+- [X] T038 Add and pass a fixture-backed performance test proving the complete portfolio analysis response is produced in under 1 second in tests/performance/portfolio-analysis.test.ts
 - [ ] T039 Run all feature-001 tests, typecheck, lint, and production build using specs/001-correct-portfolio-benchmark/quickstart.md
 - [ ] T040 Remove src/lib/portfolio-engine.ts only after parity and import scans prove no remaining consumers
 
