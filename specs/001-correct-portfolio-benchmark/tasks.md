@@ -47,10 +47,10 @@ value, historical TRY contribution, current TRY value, and return.
 **Independent Test**: Removing real dividends does not change a benchmark built from identical
 capital flows and adjusted observations.
 
-- [ ] T021 [P] [US2] Write failing pure contribution, normal commission, ignored DRIP/dividend, sale, withdrawal, and effective-date tests in tests/unit/domain/portfolio/benchmark.test.ts
-- [ ] T022 [P] [US2] Write failing Yahoo raw-close/adjusted-close mapping tests in tests/unit/lib/market-data/yahoo-provider.test.ts
-- [ ] T023 [US2] Implement pure adjusted-close benchmark simulation in src/domain/portfolio/benchmark.ts
-- [ ] T024 [US2] Implement typed market observation mapping in src/lib/market-data/types.ts and src/lib/market-data/yahoo-provider.ts
+- [X] T021 [P] [US2] Write failing pure contribution, normal commission, ignored DRIP/dividend, sale, withdrawal, and effective-date tests in tests/unit/domain/portfolio/benchmark.test.ts
+- [X] T022 [P] [US2] Write failing Yahoo raw-close/adjusted-close mapping tests in tests/unit/lib/market-data/yahoo-provider.test.ts
+- [X] T023 [US2] Implement pure adjusted-close benchmark simulation in src/domain/portfolio/benchmark.ts
+- [X] T024 [US2] Implement typed market observation mapping in src/lib/market-data/types.ts and src/lib/market-data/yahoo-provider.ts
 - [ ] T025 [US2] Add benchmark orchestration and signed comparisons to src/services/portfolio/build-portfolio-analysis.ts
 - [ ] T026 [US2] Write and pass portfolio-v2 contract tests in tests/contract/portfolio-api.test.ts
 
