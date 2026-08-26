@@ -19,13 +19,13 @@ ETF yatırımlarınızı benchmark enstrümanlarıyla karşılaştırmalı anali
 - **Backend**: Next.js API Routes
 - **Veritabanı**: Prisma ORM ile SQLite
 - **Kimlik Doğrulama**: Next Auth
-- **Paket Yöneticisi**: Bun
+- **Paket Yöneticisi**: npm
 
 ## ⚙️ Kurulum
 
 ### Gereksinimler
 
-- [Bun](https://bun.sh/) yüklü olmalıdır.
+- Node.js 22 ve beraberindeki npm yüklü olmalıdır.
 
 ### Adımlar
 
@@ -37,7 +37,7 @@ ETF yatırımlarınızı benchmark enstrümanlarıyla karşılaştırmalı anali
 
 2. Bağımlılıkları yükleyin:
    ```bash
-   bun install
+   npm ci
    ```
 
 3. Çevresel değişkenleri ayarlayın:
@@ -45,12 +45,12 @@ ETF yatırımlarınızı benchmark enstrümanlarıyla karşılaştırmalı anali
 
 4. Veritabanını hazırlayın:
    ```bash
-   bun run db:push
+   npm run db:push
    ```
 
 5. Uygulamayı başlatın:
    ```bash
-   bun run dev
+   npm run dev
    ```
 
 ## 🐳 Docker ile Çalıştırma

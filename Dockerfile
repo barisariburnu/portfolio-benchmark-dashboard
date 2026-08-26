@@ -5,15 +5,9 @@ FROM base AS deps
 RUN apk add --no-cache libc6-compat python3 make g++
 WORKDIR /app
 
-# Install dependencies based on the preferred package manager
-COPY package.json bun.lock* package-lock.json* ./
-RUN if command -v bun > /dev/null 2>&1; then \
-      bun install --frozen-lockfile; \
-    elif [ -f package-lock.json ]; then \
-      npm ci; \
-    else \
-      npm install; \
-    fi
+# npm and package-lock.json are the single reproducible package contract.
+COPY package.json package-lock.json ./
+RUN npm ci
 
 # ── Build ─────────────────────────────────────────────────────────────────────
 FROM base AS builder

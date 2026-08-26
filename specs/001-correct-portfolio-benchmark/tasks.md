@@ -8,9 +8,9 @@ before implementation.
 
 ## Phase 1: Setup
 
-- [ ] T001 Standardize the repository on npm, add decimal.js, Vitest, coverage, and test scripts to package.json, generate package-lock.json, verify install/build, and only then remove bun.lock
-- [ ] T002 [P] Configure deterministic Node and jsdom projects in vitest.config.ts
-- [ ] T003 [P] Create manually verified events, observations, and expected outputs in tests/fixtures/golden-portfolio.ts
+- [X] T001 Standardize the repository on npm, add decimal.js, Vitest, coverage, and test scripts to package.json, generate package-lock.json, verify install/build, and only then remove bun.lock
+- [X] T002 [P] Configure deterministic Node and jsdom projects in vitest.config.ts
+- [X] T003 [P] Create manually verified events, observations, and expected outputs in tests/fixtures/golden-portfolio.ts
 
 ## Phase 2: Foundational Domain Contracts
 
