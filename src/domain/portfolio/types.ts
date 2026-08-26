@@ -143,7 +143,7 @@ export interface BenchmarkAnalysis {
   symbol: string
   displayName: string
   method: "pure-adjusted-close"
-  units: Quantity
+  units: Decimal
   valueUSD: Money
   netContributedUSD: Money
   commissionUSD: Money

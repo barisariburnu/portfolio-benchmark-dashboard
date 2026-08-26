@@ -32,7 +32,7 @@ value, historical TRY contribution, current TRY value, and return.
 - [X] T011 [P] [US1] Write failing USD contribution, commission, cash, and historical TRY tests in tests/unit/domain/portfolio/portfolio.test.ts
 - [X] T012 [US1] Implement deterministic FIFO lot transitions in src/domain/portfolio/lots.ts
 - [X] T013 [US1] Implement real portfolio valuation and TRY attribution in src/domain/portfolio/portfolio.ts
-- [ ] T014 [US1] Implement source normalization and analysis orchestration in src/services/portfolio/build-portfolio-analysis.ts
+- [X] T014 [US1] Implement source normalization and analysis orchestration in src/services/portfolio/build-portfolio-analysis.ts
 - [ ] T015 [US1] Write the failing authenticated portfolio response integration test in tests/integration/portfolio-analysis.test.ts
 - [ ] T016 [US1] Replace calculation logic in src/app/api/portfolio/route.ts with buildPortfolioAnalysis and decimal-string responses
 - [ ] T017 [US1] Write failing authenticated validation, ownership, exact-date FX, and idempotency tests for POST /api/capital-flows in tests/contract/capital-flows-api.test.ts
@@ -51,7 +51,7 @@ capital flows and adjusted observations.
 - [X] T022 [P] [US2] Write failing Yahoo raw-close/adjusted-close mapping tests in tests/unit/lib/market-data/yahoo-provider.test.ts
 - [X] T023 [US2] Implement pure adjusted-close benchmark simulation in src/domain/portfolio/benchmark.ts
 - [X] T024 [US2] Implement typed market observation mapping in src/lib/market-data/types.ts and src/lib/market-data/yahoo-provider.ts
-- [ ] T025 [US2] Add benchmark orchestration and signed comparisons to src/services/portfolio/build-portfolio-analysis.ts
+- [X] T025 [US2] Add benchmark orchestration and signed comparisons to src/services/portfolio/build-portfolio-analysis.ts
 - [ ] T026 [US2] Write and pass portfolio-v2 contract tests in tests/contract/portfolio-api.test.ts
 
 **Checkpoint**: US1 and US2 pass with provider calls replaced by fixtures.
@@ -63,7 +63,7 @@ totals reconcile without changing external capital.
 
 - [X] T027 [P] [US3] Write failing DRIP/cash, legacy-net, withholding, calendar-year, and no-double-count tests in tests/unit/domain/portfolio/dividends.test.ts
 - [X] T028 [US3] Implement dividend validation, aggregation, and reconciliation in src/domain/portfolio/dividends.ts
-- [ ] T029 [US3] Add dividend summary output to src/services/portfolio/build-portfolio-analysis.ts
+- [X] T029 [US3] Add dividend summary output to src/services/portfolio/build-portfolio-analysis.ts
 - [ ] T030 [US3] Implement authenticated dividend summary GET behavior in src/app/api/dividends/route.ts
 - [ ] T031 [US3] Add mixed-year dividend integration assertions to tests/integration/portfolio-analysis.test.ts
 
