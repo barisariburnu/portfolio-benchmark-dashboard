@@ -127,6 +127,7 @@ export const performanceSeriesSchema = z.object({
 const sourceBase = {
   id: z.string(), userId: z.string(), marketDate: marketDateSchema, sequence: z.number().int(),
   notes: z.string().optional(), createdAt: z.string().optional(), updatedAt: z.string().optional(),
+  reversedAt: z.string().datetime().optional(), reversalReason: z.string().optional(),
 }
 const sourceEventSchema = z.discriminatedUnion("eventType", [
   z.object({ ...sourceBase, eventType: z.literal("CAPITAL_FLOW"), kind: z.enum(["DEPOSIT", "WITHDRAWAL"]), amountUSD: decimalStringSchema, linkedTradeId: z.string().optional() }),

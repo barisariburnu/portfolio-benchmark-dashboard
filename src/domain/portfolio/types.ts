@@ -17,6 +17,8 @@ interface SourceEventBase {
   notes?: string
   createdAt?: Instant
   updatedAt?: Instant
+  reversedAt?: Instant
+  reversalReason?: string
 }
 
 export interface CapitalFlow extends SourceEventBase {

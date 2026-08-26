@@ -17,6 +17,7 @@ export async function GET(request: NextRequest) {
   const events = await createPrismaPortfolioRepositories(db).sourceEvents.listForUser(
     user.userId,
     new Date().toISOString().slice(0, 10),
+    { includeReversed: true },
   )
   return NextResponse.json(serializeDecimals([
     ...events.capitalFlows,

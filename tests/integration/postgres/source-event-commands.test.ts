@@ -7,9 +7,14 @@ import {
   createCapitalFlow,
   createDividend,
   createLinkedInvestment,
+  createSale,
   IdempotencyConflictError,
   InsufficientCashError,
+  InsufficientQuantityError,
+  ReversalConflictError,
+  reverseSourceEvent,
 } from "@/services/portfolio/source-event-commands"
+import { createPrismaPortfolioRepositories } from "@/services/portfolio/prisma-repositories"
 
 const pool = new Pool({
   connectionString: process.env.TEST_DATABASE_URL
@@ -99,5 +104,65 @@ describe("PostgreSQL exact source-event commands", () => {
     expect(result.dividend.reinvestedQuantity?.toFixed(12)).toBe("0.085000000000")
     expect(await client.capitalFlow.count()).toBe(0)
     expect(await client.trade.count()).toBe(0)
+  })
+
+  it("creates an idempotent sale only within available share quantity", async () => {
+    await createLinkedInvestment({
+      client, userId: "user-1", marketDate: "2025-01-02", contributionUSD: "101",
+      symbol: "VTI", priceUSD: "100", quantity: "1", commissionUSD: "1",
+      idempotencyKey: "investment-20250102-0001",
+    })
+    const input = {
+      client, userId: "user-1", marketDate: "2025-02-03" as const, symbol: "vti",
+      priceUSD: "110", quantity: "0.4", commissionUSD: "1", idempotencyKey: "sale-20250203-0001",
+    }
+    const first = await createSale(input)
+    const retry = await createSale(input)
+    expect(first.created).toBe(true)
+    expect(retry.created).toBe(false)
+    expect(retry.trade.id).toBe(first.trade.id)
+    expect(await client.trade.count({ where: { kind: "SELL" } })).toBe(1)
+
+    await expect(createSale({ ...input, quantity: "0.7", idempotencyKey: "sale-20250203-0002" }))
+      .rejects.toBeInstanceOf(InsufficientQuantityError)
+  })
+
+  it("reverses linked source events without deleting their audit record", async () => {
+    const created = await createLinkedInvestment({
+      client, userId: "user-1", marketDate: "2025-01-02", contributionUSD: "101",
+      symbol: "VTI", priceUSD: "100", quantity: "1", commissionUSD: "1",
+      idempotencyKey: "investment-20250102-0001",
+    })
+
+    const result = await reverseSourceEvent({
+      client, userId: "user-1", eventId: created.trade.id, reason: "Broker ekstresi düzeltmesi",
+    })
+    expect(result.reversedIds).toEqual(expect.arrayContaining([created.trade.id, created.capitalFlow.id]))
+    expect(await client.trade.count()).toBe(1)
+    expect(await client.capitalFlow.count()).toBe(1)
+    expect((await client.trade.findUniqueOrThrow({ where: { id: created.trade.id } })).reversedAt).not.toBeNull()
+    expect((await client.capitalFlow.findUniqueOrThrow({ where: { id: created.capitalFlow.id } })).reversalReason)
+      .toBe("Broker ekstresi düzeltmesi")
+    const repository = createPrismaPortfolioRepositories(client)
+    expect((await repository.sourceEvents.listForUser("user-1", "2025-12-31")).trades).toHaveLength(0)
+    const history = await repository.sourceEvents.listForUser("user-1", "2025-12-31", { includeReversed: true })
+    expect(history.trades[0]).toMatchObject({ id: created.trade.id, reversalReason: "Broker ekstresi düzeltmesi" })
+  })
+
+  it("rejects a reversal that would make a later source event impossible", async () => {
+    const investment = await createLinkedInvestment({
+      client, userId: "user-1", marketDate: "2025-01-02", contributionUSD: "101",
+      symbol: "VTI", priceUSD: "100", quantity: "1", commissionUSD: "1",
+      idempotencyKey: "investment-20250102-0001",
+    })
+    await createSale({
+      client, userId: "user-1", marketDate: "2025-02-03", symbol: "VTI",
+      priceUSD: "110", quantity: "0.5", commissionUSD: "1", idempotencyKey: "sale-20250203-0001",
+    })
+
+    await expect(reverseSourceEvent({
+      client, userId: "user-1", eventId: investment.trade.id, reason: "Yanlış kayıt",
+    })).rejects.toBeInstanceOf(ReversalConflictError)
+    expect((await client.trade.findUniqueOrThrow({ where: { id: investment.trade.id } })).reversedAt).toBeNull()
   })
 })

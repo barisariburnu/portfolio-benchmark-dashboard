@@ -47,6 +47,18 @@ export const linkedInvestmentRequestSchema = z.strictObject({
   }
 })
 
+export const saleRequestSchema = z.strictObject({
+  ...common,
+  symbol: z.string().trim().min(1).max(20).regex(/^[A-Za-z0-9.^-]+$/),
+  priceUSD: decimalString(8, false),
+  quantity: decimalString(12, false),
+  commissionUSD: decimalString(6, true),
+})
+
+export const reversalRequestSchema = z.strictObject({
+  reason: z.string().trim().min(3).max(1000),
+})
+
 export const dividendRequestSchema = z.strictObject({
   ...common,
   kind: z.enum(["DRIP", "CASH"]),

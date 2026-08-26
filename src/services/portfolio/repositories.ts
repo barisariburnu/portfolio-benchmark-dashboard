@@ -15,7 +15,11 @@ export interface PortfolioSourceEvents {
 }
 
 export interface SourceEventRepository {
-  listForUser(userId: string, throughDate: MarketDate): Promise<PortfolioSourceEvents>
+  listForUser(
+    userId: string,
+    throughDate: MarketDate,
+    options?: { includeReversed?: boolean },
+  ): Promise<PortfolioSourceEvents>
 }
 
 export interface MarketDataRepository {

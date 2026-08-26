@@ -68,6 +68,8 @@ model CapitalFlow {
   sequence       Int             @default(0)
   idempotencyKey String?
   notes          String?
+  reversedAt     DateTime?       @db.Timestamptz(3)
+  reversalReason String?
   createdAt      DateTime        @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime        @default(now()) @updatedAt @db.Timestamptz(3)
   user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -77,29 +79,35 @@ model CapitalFlow {
   @@unique([userId, idempotencyKey])
   @@index([userId, marketDate])
   @@index([userId, kind, marketDate])
+  @@index([userId, reversedAt, marketDate])
 }
 
 model Trade {
-  id            String       @id @default(cuid())
-  userId        String
-  kind          TradeKind
-  symbol        String
-  marketDate    DateTime     @db.Date
-  priceUSD      Decimal      @db.Decimal(24, 8)
-  quantity      Decimal      @db.Decimal(30, 12)
-  commissionUSD Decimal      @default(0) @db.Decimal(24, 6)
-  capitalFlowId String?      @unique
-  sequence      Int          @default(0)
-  notes         String?
-  createdAt     DateTime     @default(now()) @db.Timestamptz(3)
-  updatedAt     DateTime     @default(now()) @updatedAt @db.Timestamptz(3)
-  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  capitalFlow   CapitalFlow? @relation(fields: [capitalFlowId, userId], references: [id, userId], onDelete: Restrict)
+  id             String       @id @default(cuid())
+  userId         String
+  kind           TradeKind
+  symbol         String
+  marketDate     DateTime     @db.Date
+  priceUSD       Decimal      @db.Decimal(24, 8)
+  quantity       Decimal      @db.Decimal(30, 12)
+  commissionUSD  Decimal      @default(0) @db.Decimal(24, 6)
+  capitalFlowId  String?      @unique
+  sequence       Int          @default(0)
+  idempotencyKey String?
+  notes          String?
+  reversedAt     DateTime?    @db.Timestamptz(3)
+  reversalReason String?
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime     @default(now()) @updatedAt @db.Timestamptz(3)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  capitalFlow    CapitalFlow? @relation(fields: [capitalFlowId, userId], references: [id, userId], onDelete: Restrict)
 
   @@unique([capitalFlowId, userId])
+  @@unique([userId, idempotencyKey])
   @@index([userId, marketDate])
   @@index([userId, symbol, marketDate])
   @@index([capitalFlowId, userId])
+  @@index([userId, reversedAt, marketDate])
 }
 
 model DividendEvent {
@@ -116,6 +124,8 @@ model DividendEvent {
   sequence             Int          @default(0)
   idempotencyKey       String?
   notes                String?
+  reversedAt           DateTime?    @db.Timestamptz(3)
+  reversalReason       String?
   createdAt            DateTime     @default(now()) @db.Timestamptz(3)
   updatedAt            DateTime     @default(now()) @updatedAt @db.Timestamptz(3)
   user                 User         @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -124,6 +134,7 @@ model DividendEvent {
   @@index([userId, marketDate])
   @@index([userId, symbol, marketDate])
   @@index([userId, kind, marketDate])
+  @@index([userId, reversedAt, marketDate])
 }
 
 model MarketObservation {

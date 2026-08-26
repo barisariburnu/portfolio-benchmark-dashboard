@@ -51,7 +51,9 @@ describe("portfolio API contract parsing", () => {
     }, {
       eventType: "TRADE", id: "t1", userId: "u1", kind: "BUY", symbol: "VTI",
       marketDate: "2025-01-02", priceUSD: "99", quantity: "1", commissionUSD: "1", sequence: 1,
+      reversedAt: "2025-02-01T12:00:00.000Z", reversalReason: "Broker ekstresi düzeltmesi",
     }])
     expect(parsed.map((event) => event.eventType)).toEqual(["CAPITAL_FLOW", "TRADE"])
+    expect(parsed[1]).toMatchObject({ reversedAt: "2025-02-01T12:00:00.000Z", reversalReason: "Broker ekstresi düzeltmesi" })
   })
 })

@@ -24,23 +24,31 @@ function optionalText(value: string | null): { notes?: string } {
   return value === null ? {} : { notes: value }
 }
 
+function reversal(value: { reversedAt: Date | null; reversalReason: string | null }) {
+  return {
+    ...(value.reversedAt ? { reversedAt: value.reversedAt.toISOString() } : {}),
+    ...(value.reversalReason ? { reversalReason: value.reversalReason } : {}),
+  }
+}
+
 export function createPrismaPortfolioRepositories(client: PrismaClient): PortfolioRepositories {
   return {
     sourceEvents: {
-      async listForUser(userId, throughDate) {
+      async listForUser(userId, throughDate, options) {
         const through = toDate(throughDate)
+        const reversalFilter = options?.includeReversed ? {} : { reversedAt: null }
         const [capitalFlows, trades, dividends] = await Promise.all([
           client.capitalFlow.findMany({
-            where: { userId, marketDate: { lte: through } },
+            where: { userId, marketDate: { lte: through }, ...reversalFilter },
             include: { trade: { select: { id: true } } },
             orderBy: [{ marketDate: "asc" }, { sequence: "asc" }, { id: "asc" }],
           }),
           client.trade.findMany({
-            where: { userId, marketDate: { lte: through } },
+            where: { userId, marketDate: { lte: through }, ...reversalFilter },
             orderBy: [{ marketDate: "asc" }, { sequence: "asc" }, { id: "asc" }],
           }),
           client.dividendEvent.findMany({
-            where: { userId, marketDate: { lte: through } },
+            where: { userId, marketDate: { lte: through }, ...reversalFilter },
             orderBy: [{ marketDate: "asc" }, { sequence: "asc" }, { id: "asc" }],
           }),
         ])
@@ -58,6 +66,7 @@ export function createPrismaPortfolioRepositories(client: PrismaClient): Portfol
             ...optionalText(flow.notes),
             createdAt: flow.createdAt.toISOString(),
             updatedAt: flow.updatedAt.toISOString(),
+            ...reversal(flow),
           })),
           trades: trades.map((trade): Trade => ({
             eventType: "TRADE",
@@ -74,6 +83,7 @@ export function createPrismaPortfolioRepositories(client: PrismaClient): Portfol
             ...optionalText(trade.notes),
             createdAt: trade.createdAt.toISOString(),
             updatedAt: trade.updatedAt.toISOString(),
+            ...reversal(trade),
           })),
           dividends: dividends.map((dividend): DividendEvent => ({
             eventType: "DIVIDEND",
@@ -95,6 +105,7 @@ export function createPrismaPortfolioRepositories(client: PrismaClient): Portfol
             ...optionalText(dividend.notes),
             createdAt: dividend.createdAt.toISOString(),
             updatedAt: dividend.updatedAt.toISOString(),
+            ...reversal(dividend),
           })),
         }
       },

@@ -6,6 +6,9 @@ import type { MarketDate } from "../../domain/portfolio/types"
 
 export class IdempotencyConflictError extends Error {}
 export class InsufficientCashError extends Error {}
+export class InsufficientQuantityError extends Error {}
+export class SourceEventNotFoundError extends Error {}
+export class ReversalConflictError extends Error {}
 
 export interface CreateCapitalFlowInput {
   client: PrismaClient
@@ -45,6 +48,25 @@ export interface CreateDividendInput {
   notes?: string
 }
 
+export interface CreateSaleInput {
+  client: PrismaClient
+  userId: string
+  marketDate: MarketDate
+  symbol: string
+  priceUSD: string
+  quantity: string
+  commissionUSD: string
+  idempotencyKey: string
+  notes?: string
+}
+
+export interface ReverseSourceEventInput {
+  client: PrismaClient
+  userId: string
+  eventId: string
+  reason: string
+}
+
 const asDate = (value: MarketDate) => new Date(`${value}T00:00:00.000Z`)
 
 function equalDecimal(left: Decimal.Value, right: Decimal.Value): boolean {
@@ -70,9 +92,9 @@ async function availableCashUSD(
   throughDate: Date,
 ): Promise<Decimal> {
   const [flows, trades, dividends] = await Promise.all([
-    tx.capitalFlow.findMany({ where: { userId, marketDate: { lte: throughDate } } }),
-    tx.trade.findMany({ where: { userId, marketDate: { lte: throughDate } } }),
-    tx.dividendEvent.findMany({ where: { userId, marketDate: { lte: throughDate }, kind: "CASH" } }),
+    tx.capitalFlow.findMany({ where: { userId, marketDate: { lte: throughDate }, reversedAt: null } }),
+    tx.trade.findMany({ where: { userId, marketDate: { lte: throughDate }, reversedAt: null } }),
+    tx.dividendEvent.findMany({ where: { userId, marketDate: { lte: throughDate }, kind: "CASH", reversedAt: null } }),
   ])
   let cash = new Decimal(0)
   for (const flow of flows) {
@@ -86,6 +108,75 @@ async function availableCashUSD(
   }
   for (const dividend of dividends) cash = cash.plus(dividend.netUSD.toString())
   return cash
+}
+
+async function availableQuantity(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  symbol: string,
+  throughDate: Date,
+): Promise<Decimal> {
+  const [trades, drips] = await Promise.all([
+    tx.trade.findMany({ where: { userId, symbol, marketDate: { lte: throughDate }, reversedAt: null } }),
+    tx.dividendEvent.findMany({ where: { userId, symbol, kind: "DRIP", marketDate: { lte: throughDate }, reversedAt: null } }),
+  ])
+  let quantity = new Decimal(0)
+  for (const trade of trades) {
+    quantity = trade.kind === "BUY"
+      ? quantity.plus(trade.quantity.toString())
+      : quantity.minus(trade.quantity.toString())
+  }
+  for (const drip of drips) quantity = quantity.plus(drip.reinvestedQuantity?.toString() ?? 0)
+  return quantity
+}
+
+async function assertLedgerValidAfterExcluding(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  excludedIds: ReadonlySet<string>,
+): Promise<void> {
+  const [flows, trades, dividends] = await Promise.all([
+    tx.capitalFlow.findMany({ where: { userId, reversedAt: null } }),
+    tx.trade.findMany({ where: { userId, reversedAt: null } }),
+    tx.dividendEvent.findMany({ where: { userId, reversedAt: null } }),
+  ])
+  const events = [
+    ...flows.map((event) => ({ eventType: "FLOW" as const, event })),
+    ...trades.map((event) => ({ eventType: "TRADE" as const, event })),
+    ...dividends.map((event) => ({ eventType: "DIVIDEND" as const, event })),
+  ].filter(({ event }) => !excludedIds.has(event.id)).sort((left, right) => (
+    left.event.marketDate.getTime() - right.event.marketDate.getTime()
+    || left.event.sequence - right.event.sequence
+    || left.event.id.localeCompare(right.event.id)
+  ))
+  let cash = new Decimal(0)
+  const quantities = new Map<string, Decimal>()
+
+  for (const item of events) {
+    if (item.eventType === "FLOW") {
+      cash = item.event.kind === "DEPOSIT"
+        ? cash.plus(item.event.amountUSD.toString())
+        : cash.minus(item.event.amountUSD.toString())
+    } else if (item.eventType === "TRADE") {
+      const gross = new Decimal(item.event.priceUSD.toString()).times(item.event.quantity.toString())
+      const held = quantities.get(item.event.symbol) ?? new Decimal(0)
+      if (item.event.kind === "BUY") {
+        cash = cash.minus(gross).minus(item.event.commissionUSD.toString())
+        quantities.set(item.event.symbol, held.plus(item.event.quantity.toString()))
+      } else {
+        const remaining = held.minus(item.event.quantity.toString())
+        if (remaining.isNegative()) throw new ReversalConflictError("Reversal would make a later sale exceed available shares")
+        quantities.set(item.event.symbol, remaining)
+        cash = cash.plus(gross).minus(item.event.commissionUSD.toString())
+      }
+    } else if (item.event.kind === "CASH") {
+      cash = cash.plus(item.event.netUSD.toString())
+    } else {
+      const held = quantities.get(item.event.symbol) ?? new Decimal(0)
+      quantities.set(item.event.symbol, held.plus(item.event.reinvestedQuantity?.toString() ?? 0))
+    }
+    if (cash.isNegative()) throw new ReversalConflictError("Reversal would make a later cash event exceed available USD cash")
+  }
 }
 
 export async function createCapitalFlow(input: CreateCapitalFlowInput) {
@@ -179,9 +270,54 @@ export async function createLinkedInvestment(input: CreateLinkedInvestmentInput)
       commissionUSD: commissionUSD.toFixed(6),
       capitalFlowId: capitalFlow.id,
       sequence: sequence + 1,
+      idempotencyKey: input.idempotencyKey,
       notes: input.notes ?? null,
     } })
     return { created: true, capitalFlow, trade }
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable })
+}
+
+export async function createSale(input: CreateSaleInput) {
+  const priceUSD = storedPrice(input.priceUSD)
+  const quantity = storedQuantity(input.quantity)
+  const commissionUSD = storedMoney(input.commissionUSD)
+  if (commissionUSD.isNegative()) throw new RangeError("commissionUSD cannot be negative")
+  const symbol = input.symbol.trim().toUpperCase()
+  if (!symbol) throw new RangeError("symbol is required")
+  const date = asDate(input.marketDate)
+
+  return input.client.$transaction(async (tx) => {
+    const existing = await tx.trade.findUnique({
+      where: { userId_idempotencyKey: { userId: input.userId, idempotencyKey: input.idempotencyKey } },
+    })
+    if (existing) {
+      const same = existing.kind === "SELL"
+        && existing.marketDate.getTime() === date.getTime()
+        && existing.symbol === symbol
+        && equalDecimal(existing.priceUSD.toString(), priceUSD)
+        && equalDecimal(existing.quantity.toString(), quantity)
+        && equalDecimal(existing.commissionUSD.toString(), commissionUSD)
+        && equalNotes(existing.notes, input.notes)
+      if (!same) throw new IdempotencyConflictError("Idempotency key was already used with different input")
+      return { created: false, trade: existing }
+    }
+
+    const available = await availableQuantity(tx, input.userId, symbol, date)
+    if (available.lt(quantity)) throw new InsufficientQuantityError("Sale exceeds available share quantity")
+    const sequence = await nextSequence(tx, input.userId, date)
+    const trade = await tx.trade.create({ data: {
+      userId: input.userId,
+      kind: "SELL",
+      symbol,
+      marketDate: date,
+      priceUSD: priceUSD.toFixed(8),
+      quantity: quantity.toFixed(12),
+      commissionUSD: commissionUSD.toFixed(6),
+      sequence,
+      idempotencyKey: input.idempotencyKey,
+      notes: input.notes ?? null,
+    } })
+    return { created: true, trade }
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable })
 }
 
@@ -252,5 +388,44 @@ export async function createDividend(input: CreateDividendInput) {
       notes: input.notes ?? null,
     } })
     return { created: true, dividend }
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable })
+}
+
+export async function reverseSourceEvent(input: ReverseSourceEventInput) {
+  const reason = input.reason.trim()
+  if (reason.length < 3 || reason.length > 1000) throw new RangeError("Reversal reason must be between 3 and 1000 characters")
+
+  return input.client.$transaction(async (tx) => {
+    const [capitalFlow, trade, dividend] = await Promise.all([
+      tx.capitalFlow.findFirst({ where: { id: input.eventId, userId: input.userId }, include: { trade: true } }),
+      tx.trade.findFirst({ where: { id: input.eventId, userId: input.userId }, include: { capitalFlow: true } }),
+      tx.dividendEvent.findFirst({ where: { id: input.eventId, userId: input.userId } }),
+    ])
+    if (!capitalFlow && !trade && !dividend) throw new SourceEventNotFoundError("Source event was not found")
+
+    const flowId = capitalFlow?.id ?? trade?.capitalFlowId ?? undefined
+    const tradeId = trade?.id ?? capitalFlow?.trade?.id ?? undefined
+    const dividendId = dividend?.id
+    const reversedIds = [flowId, tradeId, dividendId].filter((id): id is string => Boolean(id))
+    const alreadyReversed = [capitalFlow, trade, dividend]
+      .filter((event) => event !== null)
+      .every((event) => event?.reversedAt !== null)
+    if (alreadyReversed) return { reversed: false, reversedIds }
+
+    await assertLedgerValidAfterExcluding(tx, input.userId, new Set(reversedIds))
+    const reversedAt = new Date()
+    if (flowId) await tx.capitalFlow.updateMany({
+      where: { id: flowId, userId: input.userId, reversedAt: null },
+      data: { reversedAt, reversalReason: reason },
+    })
+    if (tradeId) await tx.trade.updateMany({
+      where: { id: tradeId, userId: input.userId, reversedAt: null },
+      data: { reversedAt, reversalReason: reason },
+    })
+    if (dividendId) await tx.dividendEvent.updateMany({
+      where: { id: dividendId, userId: input.userId, reversedAt: null },
+      data: { reversedAt, reversalReason: reason },
+    })
+    return { reversed: true, reversedIds, reversedAt }
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable })
 }
