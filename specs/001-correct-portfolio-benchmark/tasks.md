@@ -74,8 +74,8 @@ totals reconcile without changing external capital.
 **Independent Test**: Simple return, XIRR, TWR, stale/fallback/missing status, and observation dates
 match the golden fixture.
 
-- [ ] T032 [P] [US4] Write failing XIRR convergence/precondition and TWR subperiod tests in tests/unit/domain/portfolio/returns.test.ts
-- [ ] T033 [US4] Implement bracketed XIRR and external-flow-split TWR in src/domain/portfolio/returns.ts
+- [X] T032 [P] [US4] Write failing XIRR convergence/precondition and TWR subperiod tests in tests/unit/domain/portfolio/returns.test.ts
+- [X] T033 [US4] Implement bracketed XIRR and external-flow-split TWR in src/domain/portfolio/returns.ts
 - [ ] T034 [US4] Write failing daily series, event-marker, and missing-data tests in tests/unit/services/build-performance-series.test.ts
 - [ ] T035 [US4] Implement reproducible time-series orchestration in src/services/portfolio/build-performance-series.ts
 - [ ] T036 [US4] Replace src/app/api/portfolio/timeseries/route.ts calculations with the new series service
