@@ -1,0 +1,63 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { render, screen } from "@testing-library/react"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+
+import { DashboardShell } from "@/components/dashboard/dashboard-shell"
+import { parsePortfolioAnalysis } from "@/lib/api/portfolio-contract"
+import type { DashboardTab } from "@/hooks/use-dashboard-filters"
+
+const metric = { status: "available", value: "10" }
+const dividends = { lifetimeNetUSD: "20", yearToDateNetUSD: "5", knownGrossUSD: "10", knownWithholdingUSD: "1.5", bySymbol: [], byType: [], byMonth: [], events: [], qualityIssues: [] }
+const analysis = parsePortfolioAnalysis({
+  asOf: "2025-12-31", methodVersion: "pure-alternative-v1",
+  portfolio: { asOf: "2025-12-31", methodVersion: "pure-alternative-v1", valueUSD: "1200", depositsUSD: "1000", withdrawalsUSD: "0", netContributedUSD: "1000", commissionUSD: "1", cashUSD: "0", gainUSD: "200", simpleReturn: metric, xirr: metric, twr: metric, positions: [], dividends, qualityIssues: [] },
+  benchmarks: [{ symbol: "VTI", displayName: "US Market", method: "pure-adjusted-close", units: "4", valueUSD: "1200", netContributedUSD: "999", commissionUSD: "1", differenceFromPortfolioUSD: "0", simpleReturn: metric, xirr: metric, twr: metric, qualityIssues: [] }],
+  dividends, qualityIssues: [],
+})
+
+let activeTab: DashboardTab = "overview"
+const setActiveTab = vi.fn()
+
+vi.mock("@/hooks/use-dashboard-filters", () => ({
+  useDashboardFilters: () => ({ currency: "USD", setCurrency: vi.fn(), activeTab, setActiveTab }),
+}))
+vi.mock("@/hooks/use-portfolio-analysis", () => ({
+  usePortfolioAnalysis: () => ({ data: analysis, isLoading: false, isError: false, isFetching: false }),
+  usePortfolioTimeseries: () => ({ isLoading: true, isFetching: false }),
+}))
+vi.mock("@/hooks/use-dividend-summary", () => ({
+  useDividendSummary: () => ({ data: analysis.dividends, isLoading: false, isError: false, isFetching: false }),
+}))
+
+function renderShell() {
+  return render(<QueryClientProvider client={new QueryClient()}><DashboardShell /></QueryClientProvider>)
+}
+
+describe("DashboardShell", () => {
+  beforeEach(() => { activeTab = "overview"; setActiveTab.mockClear() })
+
+  it("exposes all five detail destinations and the valuation date", () => {
+    renderShell()
+    for (const label of ["Özet", "Varlıklar", "Temettüler", "Benchmark", "İşlemler"]) {
+      expect(screen.getByRole("tab", { name: label })).toBeInTheDocument()
+    }
+    expect(screen.getByText("Veri tarihi: 31 Aralık 2025")).toBeInTheDocument()
+  })
+
+  it.each([
+    ["assets", "Açık Varlıklar"],
+    ["dividends", "Temettü Geliri"],
+    ["benchmark", "Saf Alternatifler"],
+  ] as const)("renders the real %s panel", (tab, heading) => {
+    activeTab = tab
+    renderShell()
+    expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument()
+  })
+
+  it("connects dividend filters to the server-backed dividend region", () => {
+    activeTab = "dividends"
+    renderShell()
+    expect(screen.getByLabelText("Sembol")).toBeInTheDocument()
+    expect(screen.getByLabelText("Temettü türü")).toBeInTheDocument()
+  })
+})

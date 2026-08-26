@@ -14,14 +14,37 @@ export async function GET(request: NextRequest) {
   const requestedAsOf = request.nextUrl.searchParams.get("asOf") ?? new Date().toISOString().slice(0, 10)
   const parsedDate = marketDateSchema.safeParse(requestedAsOf)
   if (!parsedDate.success) return NextResponse.json({ error: "Geçersiz asOf tarihi." }, { status: 422 })
+  const fromParam = request.nextUrl.searchParams.get("from")
+  const toParam = request.nextUrl.searchParams.get("to")
+  const parsedFrom = fromParam ? marketDateSchema.safeParse(fromParam) : undefined
+  const parsedTo = toParam ? marketDateSchema.safeParse(toParam) : undefined
+  if (parsedFrom && !parsedFrom.success) return NextResponse.json({ error: "Geçersiz başlangıç tarihi." }, { status: 422 })
+  if (parsedTo && !parsedTo.success) return NextResponse.json({ error: "Geçersiz bitiş tarihi." }, { status: 422 })
+  if (parsedFrom?.success && parsedTo?.success && parsedFrom.data > parsedTo.data) {
+    return NextResponse.json({ error: "Başlangıç tarihi bitiş tarihinden sonra olamaz." }, { status: 422 })
+  }
+  const symbol = request.nextUrl.searchParams.get("symbol")?.trim().toUpperCase()
+  if (symbol && !/^[A-Z0-9.^-]{1,20}$/.test(symbol)) {
+    return NextResponse.json({ error: "Geçersiz sembol filtresi." }, { status: 422 })
+  }
+  const kind = request.nextUrl.searchParams.get("kind")
+  if (kind && kind !== "DRIP" && kind !== "CASH") {
+    return NextResponse.json({ error: "Geçersiz temettü türü." }, { status: 422 })
+  }
 
   const repositories = createPrismaPortfolioRepositories(db)
   const events = await repositories.sourceEvents.listForUser(user.userId, parsedDate.data)
-  const firstDate = events.dividends.map((event) => event.marketDate).sort()[0] ?? parsedDate.data
+  const dividends = events.dividends.filter((event) => (
+    (!parsedFrom?.success || event.marketDate >= parsedFrom.data)
+    && (!parsedTo?.success || event.marketDate <= parsedTo.data)
+    && (!symbol || event.symbol === symbol)
+    && (!kind || event.kind === kind)
+  ))
+  const firstDate = dividends.map((event) => event.marketDate).sort()[0] ?? parsedDate.data
   const fxObservations = await repositories.marketData.listFxObservations("USDTRY", firstDate, parsedDate.data)
   const summary = summarizeDividends({
     asOf: parsedDate.data,
-    dividends: events.dividends,
+    dividends,
     fxObservations,
   })
   return NextResponse.json(serializeDecimals(summary))

@@ -5,7 +5,7 @@ import { KpiGrid } from "@/components/dashboard/kpi-grid"
 import { parsePortfolioAnalysis } from "@/lib/api/portfolio-contract"
 
 const metric = { status: "available", value: "10" }
-const dividends = { lifetimeNetUSD: "42.5", lifetimeNetTRY: "1530", yearToDateNetUSD: "12.5", yearToDateNetTRY: "450", knownGrossUSD: "50", knownWithholdingUSD: "7.5", bySymbol: [], byType: [], qualityIssues: [] }
+const dividends = { lifetimeNetUSD: "42.5", lifetimeNetTRY: "1530", yearToDateNetUSD: "12.5", yearToDateNetTRY: "450", knownGrossUSD: "50", knownWithholdingUSD: "7.5", bySymbol: [], byType: [], byMonth: [], events: [], qualityIssues: [] }
 const analysis = parsePortfolioAnalysis({
   asOf: "2025-12-31", methodVersion: "pure-alternative-v1",
   portfolio: { asOf: "2025-12-31", methodVersion: "pure-alternative-v1", valueUSD: "1234.5", valueTRY: "44444", depositsUSD: "1000", withdrawalsUSD: "0", netContributedUSD: "1000", netContributedTRY: "36000", commissionUSD: "1", cashUSD: "0", gainUSD: "233.5", gainTRY: "8444", simpleReturn: metric, xirr: metric, twr: metric, positions: [], dividends, qualityIssues: [] },

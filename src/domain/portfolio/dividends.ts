@@ -5,6 +5,7 @@ import { selectObservation, type QualityIssue } from "./quality"
 import type {
   DividendBreakdown,
   DividendEvent,
+  DividendIncomeEvent,
   DividendKind,
   DividendSummary,
   FxObservation,
@@ -115,6 +116,8 @@ export function summarizeDividends(input: SummarizeDividendsInput): DividendSumm
   const yearToDate = emptyBreakdown()
   const bySymbol = new Map<string, MutableBreakdown>()
   const byType = new Map<DividendKind, MutableBreakdown>()
+  const byMonth = new Map<string, MutableBreakdown>()
+  const events: DividendIncomeEvent[] = []
   const qualityIssues: QualityIssue[] = []
 
   for (const event of relevant) {
@@ -133,11 +136,29 @@ export function summarizeDividends(input: SummarizeDividendsInput): DividendSumm
 
     const symbolAggregate = bySymbol.get(event.symbol) ?? emptyBreakdown()
     const typeAggregate = byType.get(event.kind) ?? emptyBreakdown()
+    const monthKey = event.marketDate.slice(0, 7)
+    const monthAggregate = byMonth.get(monthKey) ?? emptyBreakdown()
     addEvent(lifetime, event, translatedNet)
     addEvent(symbolAggregate, event, translatedNet)
     addEvent(typeAggregate, event, translatedNet)
+    addEvent(monthAggregate, event, translatedNet)
     bySymbol.set(event.symbol, symbolAggregate)
     byType.set(event.kind, typeAggregate)
+    byMonth.set(monthKey, monthAggregate)
+    events.push({
+      id: event.id,
+      marketDate: event.marketDate,
+      symbol: event.symbol,
+      kind: event.kind,
+      ...(event.grossUSD ? { grossUSD: storedMoney(event.grossUSD) } : {}),
+      ...(event.withholdingUSD ? { withholdingUSD: storedMoney(event.withholdingUSD) } : {}),
+      netUSD: storedMoney(event.netUSD),
+      ...(translatedNet ? { netTRY: storedMoney(translatedNet) } : {}),
+      ...(selectedFx.status === "available" ? {
+        fxMarketDate: selectedFx.effectiveDate,
+        fxRate: selectedFx.observation.rate,
+      } : {}),
+    })
 
     if (event.marketDate.startsWith(`${year}-`)) {
       addEvent(yearToDate, event, translatedNet)
@@ -157,6 +178,10 @@ export function summarizeDividends(input: SummarizeDividendsInput): DividendSumm
     byType: (["DRIP", "CASH"] as const)
       .filter((kind) => byType.has(kind))
       .map((kind) => toBreakdown(kind, byType.get(kind)!)),
+    byMonth: [...byMonth.entries()]
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([key, aggregate]) => toBreakdown(key, aggregate)),
+    events,
     qualityIssues,
   }
 }

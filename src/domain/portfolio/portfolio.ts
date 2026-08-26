@@ -1,7 +1,7 @@
 import Decimal from "decimal.js"
 
 import { buildLotLedger } from "./lots"
-import { money, price, quantity, storedMoney } from "./money"
+import { price, quantity, storedMoney, storedPrice } from "./money"
 import { selectObservation, type QualityIssue } from "./quality"
 import type {
   CapitalFlow,
@@ -151,12 +151,24 @@ export function calculateRealPortfolio(input: CalculateRealPortfolioInput): Real
       (total, lot) => total.plus(lot.remainingQuantity),
       new Decimal(0),
     )
+    const costBasis = lots.reduce(
+      (total, lot) => total.plus(lot.remainingQuantity.times(lot.unitCostUSD)),
+      new Decimal(0),
+    )
     const currentPrice = price(selected.observation.closeUSD)
+    const positionValue = storedMoney(totalQuantity.times(currentPrice))
+    const storedCostBasis = storedMoney(costBasis)
+    const positionGain = storedMoney(positionValue.minus(storedCostBasis))
     positions.push({
       symbol,
       quantity: quantity(totalQuantity),
+      averageCostUSD: storedPrice(costBasis.div(totalQuantity)),
+      costBasisUSD: storedCostBasis,
       currentPriceUSD: currentPrice,
-      valueUSD: money(totalQuantity.times(currentPrice)),
+      valueUSD: positionValue,
+      gainUSD: positionGain,
+      simpleReturn: percentage(positionGain, storedCostBasis),
+      allocation: new Decimal(0),
       lots,
     })
   }
@@ -165,6 +177,10 @@ export function calculateRealPortfolio(input: CalculateRealPortfolioInput): Real
     (total, position) => total.plus(position.valueUSD),
     new Decimal(0),
   )
+  const allocatedPositions = positions.map((position) => ({
+    ...position,
+    allocation: positionValue.isZero() ? new Decimal(0) : position.valueUSD.div(positionValue).times(100),
+  }))
   const valueUSD = storedMoney(positionValue.plus(cash))
   const netContributedUSD = storedMoney(deposits.minus(withdrawals))
   const gainUSD = storedMoney(valueUSD.minus(netContributedUSD))
@@ -209,11 +225,11 @@ export function calculateRealPortfolio(input: CalculateRealPortfolioInput): Real
     ? storedMoney(valueTRY.minus(netContributedTRY))
     : undefined
   const translatedPositions = currentFx.status === "available"
-    ? positions.map((position) => ({
+    ? allocatedPositions.map((position) => ({
         ...position,
         valueTRY: storedMoney(position.valueUSD.times(currentFx.observation.rate)),
       }))
-    : positions
+    : allocatedPositions
 
   return {
     asOf: input.asOf,

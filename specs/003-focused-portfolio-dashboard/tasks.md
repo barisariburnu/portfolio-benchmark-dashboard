@@ -47,11 +47,11 @@ at desktop and mobile sizes.
 detail remain consistent.
 
 - [x] T019 [P] [US2] Write failing chart filter, coverage, marker, tooltip, and quality-state tests in tests/components/dashboard/performance-explorer.test.tsx
-- [ ] T020 [P] [US2] Write failing benchmark metric/method table tests in tests/components/dashboard/benchmarks-panel.test.tsx
+- [x] T020 [P] [US2] Write failing benchmark metric/method table tests in tests/components/dashboard/benchmarks-panel.test.tsx
 - [x] T021 [US2] Implement dynamically loaded Recharts value/return explorer and event markers in src/components/dashboard/performance-explorer.tsx
-- [ ] T022 [US2] Implement AssetsPanel open-position cards/table in src/components/dashboard/assets-panel.tsx
-- [ ] T023 [US2] Implement pure-method explanation and benchmark comparison table/cards in src/components/dashboard/benchmarks-panel.tsx
-- [ ] T024 [US2] Add Overview, Assets, Dividends, Benchmark, and Transactions TabsList composition to src/components/dashboard/dashboard-shell.tsx
+- [x] T022 [US2] Implement AssetsPanel open-position cards/table in src/components/dashboard/assets-panel.tsx
+- [x] T023 [US2] Implement pure-method explanation and benchmark comparison table/cards in src/components/dashboard/benchmarks-panel.tsx
+- [x] T024 [US2] Add Overview, Assets, Dividends, Benchmark, and Transactions TabsList composition to src/components/dashboard/dashboard-shell.tsx
 
 **Checkpoint**: Benchmark exploration passes with fixture APIs and no local financial formulas.
 
@@ -60,10 +60,10 @@ detail remain consistent.
 **Independent Test**: Lifetime, YTD, monthly, symbol, type, gross, withholding, net, USD, and TRY
 views reconcile under every filter.
 
-- [ ] T025 [P] [US3] Write failing headline/breakdown reconciliation and legacy-net tests in tests/components/dashboard/dividends-panel.test.tsx
-- [ ] T026 [US3] Implement dividend filter and view-model mapping in src/hooks/use-dividend-summary.ts
-- [ ] T027 [US3] Implement lifetime/YTD cards, monthly chart, symbol/type breakdown, and event list in src/components/dashboard/dividends-panel.tsx
-- [ ] T028 [US3] Add accessible textual chart summary and unknown gross/withholding states to src/components/dashboard/dividends-panel.tsx
+- [x] T025 [P] [US3] Write failing headline/breakdown reconciliation and legacy-net tests in tests/components/dashboard/dividends-panel.test.tsx
+- [x] T026 [US3] Implement dividend filter and view-model mapping in src/hooks/use-dividend-summary.ts
+- [x] T027 [US3] Implement lifetime/YTD cards, monthly chart, symbol/type breakdown, and event list in src/components/dashboard/dividends-panel.tsx
+- [x] T028 [US3] Add accessible textual chart summary and unknown gross/withholding states to src/components/dashboard/dividends-panel.tsx
 
 **Checkpoint**: The lifetime dividend card and every visible subtotal reconcile exactly.
 

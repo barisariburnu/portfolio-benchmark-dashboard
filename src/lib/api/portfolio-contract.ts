@@ -33,6 +33,13 @@ export const dividendSummarySchema = z.object({
   knownWithholdingUSD: decimalStringSchema,
   bySymbol: z.array(dividendBreakdownSchema),
   byType: z.array(dividendBreakdownSchema),
+  byMonth: z.array(dividendBreakdownSchema),
+  events: z.array(z.object({
+    id: z.string(), marketDate: marketDateSchema, symbol: z.string(), kind: z.enum(["DRIP", "CASH"]),
+    grossUSD: decimalStringSchema.optional(), withholdingUSD: decimalStringSchema.optional(),
+    netUSD: decimalStringSchema, netTRY: decimalStringSchema.optional(), fxMarketDate: marketDateSchema.optional(),
+    fxRate: decimalStringSchema.optional(),
+  })),
   qualityIssues: z.array(qualityIssueSchema).default([]),
 })
 
@@ -42,8 +49,10 @@ const lotSchema = z.object({
   unitCostUSD: decimalStringSchema, kind: z.enum(["BUY", "DRIP"]),
 })
 const positionSchema = z.object({
-  symbol: z.string(), quantity: decimalStringSchema, currentPriceUSD: decimalStringSchema,
-  valueUSD: decimalStringSchema, valueTRY: decimalStringSchema.optional(), lots: z.array(lotSchema),
+  symbol: z.string(), quantity: decimalStringSchema, averageCostUSD: decimalStringSchema,
+  costBasisUSD: decimalStringSchema, currentPriceUSD: decimalStringSchema,
+  valueUSD: decimalStringSchema, valueTRY: decimalStringSchema.optional(), gainUSD: decimalStringSchema,
+  simpleReturn: decimalStringSchema, allocation: decimalStringSchema, lots: z.array(lotSchema),
 })
 
 const portfolioSchema = z.object({

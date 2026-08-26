@@ -8,11 +8,12 @@ import {
   DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { CurrencyToggle } from "./currency-toggle"
-import type { DashboardCurrency } from "@/lib/format-financial"
+import { formatMarketDate, type DashboardCurrency } from "@/lib/format-financial"
 
 export function DashboardHeader({
-  currency, onCurrencyChange, onRefresh, refreshing, onAdd,
+  asOf, currency, onCurrencyChange, onRefresh, refreshing, onAdd,
 }: {
+  asOf: string
   currency: DashboardCurrency
   onCurrencyChange: (value: DashboardCurrency) => void
   onRefresh: () => void
@@ -28,6 +29,7 @@ export function DashboardHeader({
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Portföy Özeti</h1>
         <p className="text-sm text-muted-foreground">Kesin USD kayıtları, tarihli TRY karşılıkları ve saf alternatifler</p>
+        <p className="text-xs text-muted-foreground">Veri tarihi: {formatMarketDate(asOf)}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <CurrencyToggle onChange={onCurrencyChange} value={currency} />

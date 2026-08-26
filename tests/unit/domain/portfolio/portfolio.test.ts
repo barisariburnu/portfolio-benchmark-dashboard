@@ -25,6 +25,17 @@ describe("real portfolio valuation", () => {
       valueUSD: position.valueUSD.toFixed(2),
     }))).toEqual(goldenPortfolio.expected.positions)
     expect(result.positions.map((position) => position.valueTRY?.toFixed(2))).toEqual(["51660.00", "27846.00"])
+    expect(result.positions.map((position) => ({
+      symbol: position.symbol,
+      averageCostUSD: position.averageCostUSD.toFixed(8),
+      costBasisUSD: position.costBasisUSD.toFixed(2),
+      gainUSD: position.gainUSD.toFixed(2),
+      simpleReturn: position.simpleReturn.toFixed(2),
+      allocation: position.allocation.toFixed(2),
+    }))).toEqual([
+      { symbol: "AAPL", averageCostUSD: "100.00000000", costBasisUSD: "820.00", gainUSD: "410.00", simpleReturn: "50.00", allocation: "64.98" },
+      { symbol: "MSFT", averageCostUSD: "100.19607843", costBasisUSD: "511.00", gainUSD: "152.00", simpleReturn: "29.75", allocation: "35.02" },
+    ])
   })
 
   it("uses dated flow FX and current valuation FX without requiring TRY input", () => {

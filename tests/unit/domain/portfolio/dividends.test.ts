@@ -50,6 +50,15 @@ describe("dividend income summary", () => {
     expect(result.knownGrossUSD.toFixed(2)).toBe(goldenPortfolio.expected.dividends.knownGrossUSD)
     expect(result.knownWithholdingUSD.toFixed(2)).toBe(goldenPortfolio.expected.dividends.knownWithholdingUSD)
     expect(result.lifetimeNetTRY?.toFixed(2)).toBe(goldenPortfolio.expected.dividends.lifetimeNetTRY)
+    expect(Object.fromEntries(result.byMonth.map((item) => [item.key, item.netUSD.toFixed(2)]))).toEqual({
+      "2024-03": "20.00", "2024-06": "8.00", "2025-02": "11.00", "2025-05": "12.00",
+    })
+    expect(result.events.map((event) => ({ id: event.id, netUSD: event.netUSD.toFixed(2), netTRY: event.netTRY?.toFixed(2) }))).toEqual([
+      { id: "dividend-001", netUSD: "20.00", netTRY: "640.00" },
+      { id: "dividend-002", netUSD: "8.00", netTRY: "260.00" },
+      { id: "dividend-003", netUSD: "11.00", netTRY: "396.00" },
+      { id: "dividend-004", netUSD: "12.00", netTRY: "456.00" },
+    ])
   })
 
   it("reconciles symbol and DRIP-versus-cash breakdowns to the lifetime headline", () => {

@@ -12,6 +12,8 @@ const dividends = {
   yearToDateNetTRY: "450", knownGrossUSD: "50", knownWithholdingUSD: "7.5",
   bySymbol: [{ key: "VTI", netUSD: "42.5", netTRY: "1530" }],
   byType: [{ key: "DRIP", netUSD: "30" }, { key: "CASH", netUSD: "12.5" }],
+  byMonth: [{ key: "2025-01", netUSD: "42.5", netTRY: "1530" }],
+  events: [],
 }
 
 describe("portfolio API contract parsing", () => {

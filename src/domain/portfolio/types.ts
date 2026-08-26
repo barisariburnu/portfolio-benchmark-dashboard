@@ -81,9 +81,14 @@ export interface PositionLot {
 export interface Position {
   symbol: string
   quantity: Quantity
+  averageCostUSD: Price
+  costBasisUSD: Money
   currentPriceUSD: Price
   valueUSD: Money
   valueTRY?: Money
+  gainUSD: Money
+  simpleReturn: Decimal
+  allocation: Decimal
   lots: readonly PositionLot[]
 }
 
@@ -108,6 +113,21 @@ export interface DividendSummary {
   knownWithholdingUSD: Money
   bySymbol: readonly DividendBreakdown[]
   byType: readonly DividendBreakdown[]
+  byMonth: readonly DividendBreakdown[]
+  events: readonly DividendIncomeEvent[]
+}
+
+export interface DividendIncomeEvent {
+  id: string
+  marketDate: MarketDate
+  symbol: string
+  kind: DividendKind
+  grossUSD?: Money
+  withholdingUSD?: Money
+  netUSD: Money
+  netTRY?: Money
+  fxMarketDate?: MarketDate
+  fxRate?: FxRate
 }
 
 export interface PortfolioAnalysis {
