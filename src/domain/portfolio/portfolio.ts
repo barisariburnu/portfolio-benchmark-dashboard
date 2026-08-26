@@ -208,6 +208,12 @@ export function calculateRealPortfolio(input: CalculateRealPortfolioInput): Real
   const gainTRY = netContributedTRY && valueTRY
     ? storedMoney(valueTRY.minus(netContributedTRY))
     : undefined
+  const translatedPositions = currentFx.status === "available"
+    ? positions.map((position) => ({
+        ...position,
+        valueTRY: storedMoney(position.valueUSD.times(currentFx.observation.rate)),
+      }))
+    : positions
 
   return {
     asOf: input.asOf,
@@ -216,7 +222,7 @@ export function calculateRealPortfolio(input: CalculateRealPortfolioInput): Real
     netContributedUSD,
     commissionUSD: storedMoney(commissions),
     cashUSD: storedMoney(cash),
-    positions,
+    positions: translatedPositions,
     valueUSD,
     gainUSD,
     simpleReturnUSD: percentage(gainUSD, netContributedUSD),

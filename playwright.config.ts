@@ -9,6 +9,12 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   reporter: "line",
+  projects: [
+    { name: "desktop-chrome", use: { browserName: "chromium" as const, viewport: { width: 1440, height: 900 } } },
+    { name: "mobile-390", use: { browserName: "chromium" as const, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
+    { name: "keyboard", use: { browserName: "chromium" as const, viewport: { width: 1280, height: 800 } } },
+    { name: "reduced-motion", use: { browserName: "chromium" as const, viewport: { width: 1280, height: 800 }, contextOptions: { reducedMotion: "reduce" } } },
+  ],
   use: {
     baseURL: "http://127.0.0.1:3015",
   },

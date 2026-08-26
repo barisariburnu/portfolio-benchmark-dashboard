@@ -3,6 +3,7 @@ import { summarizeDividends } from "../../domain/portfolio/dividends"
 import { money, storedMoney } from "../../domain/portfolio/money"
 import { calculateRealPortfolio } from "../../domain/portfolio/portfolio"
 import type { QualityIssue } from "../../domain/portfolio/quality"
+import { selectObservation } from "../../domain/portfolio/quality"
 import { calculateXirr } from "../../domain/portfolio/returns"
 import type {
   BenchmarkAnalysis,
@@ -131,12 +132,21 @@ export async function buildPortfolioAnalysis(
     gainUSD: real.gainUSD,
     gainTRY: real.gainTRY,
     simpleReturn: { status: "available", value: real.simpleReturnUSD },
+    ...(real.simpleReturnTRY
+      ? { simpleReturnTRY: { status: "available" as const, value: real.simpleReturnTRY } }
+      : {}),
     xirr: calculateXirr(investorCashFlows(events.capitalFlows, input.asOf, real.valueUSD)),
     twr: unavailableTwr(),
     positions: real.positions,
     dividends: dividendSummary,
     qualityIssues: portfolioQualityIssues,
   }
+  const valuationFx = selectObservation({
+    mode: "VALUATION",
+    requestedDate: input.asOf,
+    observations: fxObservations,
+    missingCode: "MISSING_FX",
+  })
 
   const benchmarks: BenchmarkAnalysis[] = benchmarkDefinitions
     .slice()
@@ -151,15 +161,22 @@ export async function buildPortfolioAnalysis(
         dividends: events.dividends,
         observations: marketObservations,
       })
+      const valueTRY = valuationFx.status === "available"
+        ? storedMoney(valuation.valueUSD.times(valuationFx.observation.rate))
+        : undefined
       return {
         symbol: valuation.symbol,
         displayName: valuation.displayName,
         method: valuation.method,
         units: valuation.units,
         valueUSD: valuation.valueUSD,
+        ...(valueTRY ? { valueTRY } : {}),
         netContributedUSD: valuation.netContributedUSD,
         commissionUSD: valuation.commissionUSD,
         differenceFromPortfolioUSD: storedMoney(real.valueUSD.minus(valuation.valueUSD)),
+        ...(valueTRY && real.valueTRY
+          ? { differenceFromPortfolioTRY: storedMoney(real.valueTRY.minus(valueTRY)) }
+          : {}),
         simpleReturn: { status: "available", value: valuation.simpleReturn },
         xirr: calculateXirr(investorCashFlows(events.capitalFlows, input.asOf, valuation.valueUSD)),
         twr: unavailableTwr(),

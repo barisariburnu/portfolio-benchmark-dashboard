@@ -83,6 +83,7 @@ export interface Position {
   quantity: Quantity
   currentPriceUSD: Price
   valueUSD: Money
+  valueTRY?: Money
   lots: readonly PositionLot[]
 }
 
@@ -123,6 +124,7 @@ export interface PortfolioAnalysis {
   gainUSD: Money
   gainTRY?: Money
   simpleReturn: ReturnMetric
+  simpleReturnTRY?: ReturnMetric
   xirr: ReturnMetric
   twr: ReturnMetric
   positions: readonly Position[]
@@ -145,9 +147,11 @@ export interface BenchmarkAnalysis {
   method: "pure-adjusted-close"
   units: Decimal
   valueUSD: Money
+  valueTRY?: Money
   netContributedUSD: Money
   commissionUSD: Money
   differenceFromPortfolioUSD: Money
+  differenceFromPortfolioTRY?: Money
   simpleReturn: ReturnMetric
   xirr: ReturnMetric
   twr: ReturnMetric

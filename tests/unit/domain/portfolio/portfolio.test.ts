@@ -24,6 +24,7 @@ describe("real portfolio valuation", () => {
       quantity: position.quantity.toFixed(6),
       valueUSD: position.valueUSD.toFixed(2),
     }))).toEqual(goldenPortfolio.expected.positions)
+    expect(result.positions.map((position) => position.valueTRY?.toFixed(2))).toEqual(["51660.00", "27846.00"])
   })
 
   it("uses dated flow FX and current valuation FX without requiring TRY input", () => {

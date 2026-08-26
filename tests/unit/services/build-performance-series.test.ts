@@ -38,6 +38,9 @@ describe("performance series orchestration", () => {
 
     expect(result.points.map((point) => point.marketDate)).toEqual(["2025-01-02", "2025-01-03", "2025-01-06"])
     expect(result.points.map((point) => point.portfolio.status === "available" ? point.portfolio.valueUSD.toString() : "missing")).toEqual(["100", "105", "110"])
+    expect(result.points.map((point) => point.portfolio.status === "available" ? point.portfolio.valueTRY?.toString() : "missing")).toEqual(["100", "105", "110"])
+    const lastBenchmark = result.points.at(-1)?.benchmarks.VTI
+    expect(lastBenchmark?.status === "available" ? lastBenchmark.valueTRY?.toString() : "missing").toBe("110")
     expect(result.markers.filter((marker) => marker.marketDate === "2025-01-02").map((marker) => marker.kind)).toEqual(["DEPOSIT", "BUY"])
     expect(result.portfolioTwr.status).toBe("available")
     if (result.portfolioTwr.status === "available") expect(result.portfolioTwr.value.toFixed(8)).toBe("10.00000000")

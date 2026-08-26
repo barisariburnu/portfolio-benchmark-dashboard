@@ -77,3 +77,20 @@ cover the approved mobile requirement.
 **Primary sources**:
 - https://playwright.dev/docs/test-projects
 - https://playwright.dev/docs/emulation
+
+## Resolved shadcn references
+
+The project uses the Radix-backed shadcn registry. Documentation resolved with
+`npx shadcn@latest docs` on 2026-08-26:
+
+- Card, Button, Badge, Alert, Skeleton, Tabs, Toggle Group:
+  `https://ui.shadcn.com/docs/components/radix/{card|button|badge|alert|skeleton|tabs|toggle-group}`
+- Dialog, Drawer, Dropdown Menu, Alert Dialog, Tooltip:
+  `https://ui.shadcn.com/docs/components/radix/{dialog|drawer|dropdown-menu|alert-dialog|tooltip}`
+- Field, Empty, Spinner, Input Group:
+  `https://ui.shadcn.com/docs/components/radix/{field|empty|spinner|input-group}`
+- Table, Chart, Separator:
+  `https://ui.shadcn.com/docs/components/radix/{table|chart|separator}`
+
+The corresponding example sources resolve under
+`https://ui.shadcn.com/code/apps/v4/registry/bases/radix/examples/<component>-example.tsx`.

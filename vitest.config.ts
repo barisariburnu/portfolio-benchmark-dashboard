@@ -45,6 +45,7 @@ export default defineConfig({
           ...deterministicTestOptions,
           name: "jsdom",
           environment: "jsdom",
+          setupFiles: ["./tests/setup-jsdom.ts"],
           include: ["tests/components/**/*.test.ts", "tests/components/**/*.test.tsx"],
         },
       },

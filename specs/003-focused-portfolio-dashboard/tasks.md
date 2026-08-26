@@ -8,19 +8,19 @@ implementation.
 
 ## Phase 1: Setup
 
-- [ ] T001 Continue the npm/package-lock standard from features 001/002 and add Testing Library, user-event, jest-dom, and Playwright scripts/configuration to package.json, vitest.config.ts, and playwright.config.ts
-- [ ] T002 Run npx shadcn@latest docs for every used component (card, button, badge, alert, skeleton, tabs, toggle-group, dialog, drawer, field, empty, spinner, input-group, table, chart, dropdown-menu, alert-dialog, separator, and tooltip) and record the resolved documentation URLs in specs/003-focused-portfolio-dashboard/research.md
-- [ ] T003 Add missing shadcn field, empty, spinner, and input-group components with npx shadcn@latest add and review every generated file under src/components/ui/
-- [ ] T004 [P] Configure Desktop Chrome, 390x844 mobile, keyboard, and reduced-motion projects in playwright.config.ts
+- [x] T001 Continue the npm/package-lock standard from features 001/002 and add Testing Library, user-event, jest-dom, and Playwright scripts/configuration to package.json, vitest.config.ts, and playwright.config.ts
+- [x] T002 Run npx shadcn@latest docs for every used component (card, button, badge, alert, skeleton, tabs, toggle-group, dialog, drawer, field, empty, spinner, input-group, table, chart, dropdown-menu, alert-dialog, separator, and tooltip) and record the resolved documentation URLs in specs/003-focused-portfolio-dashboard/research.md
+- [x] T003 Add missing shadcn field, empty, spinner, and input-group components with npx shadcn@latest add and review every generated file under src/components/ui/
+- [x] T004 [P] Configure Desktop Chrome, 390x844 mobile, keyboard, and reduced-motion projects in playwright.config.ts
 
 ## Phase 2: Foundational UI Contracts
 
-- [ ] T005 [P] Write failing decimal-string parse and response validation tests in tests/unit/lib/api/portfolio-contract.test.ts
-- [ ] T006 Implement typed feature-001 response parsing without financial recomputation in src/lib/api/portfolio-contract.ts
-- [ ] T007 [P] Write failing loading, empty, fresh, stale, partial, error, and mutation-success state tests in tests/components/dashboard/data-region-state.test.tsx
-- [ ] T008 Implement shared QueryProvider, authenticated fetch wrapper, and stable keys in src/app/providers.tsx and src/lib/api/client.ts
-- [ ] T009 Implement scoped summary, timeseries, dividend, and event query hooks in src/hooks/use-portfolio-analysis.ts and src/hooks/use-portfolio-timeseries.ts
-- [ ] T010 Implement DashboardSkeleton and QualityAlert using shadcn Skeleton, Alert, Badge, and Empty in src/components/dashboard/dashboard-skeleton.tsx and quality-alert.tsx
+- [x] T005 [P] Write failing decimal-string parse and response validation tests in tests/unit/lib/api/portfolio-contract.test.ts
+- [x] T006 Implement typed feature-001 response parsing without financial recomputation in src/lib/api/portfolio-contract.ts
+- [x] T007 [P] Write failing loading, empty, fresh, stale, partial, error, and mutation-success state tests in tests/components/dashboard/data-region-state.test.tsx
+- [x] T008 Implement shared QueryProvider, authenticated fetch wrapper, and stable keys in src/app/providers.tsx and src/lib/api/client.ts
+- [x] T009 Implement scoped summary, timeseries, dividend, and event query hooks in src/hooks/use-portfolio-analysis.ts and src/hooks/use-portfolio-timeseries.ts
+- [x] T010 Implement DashboardSkeleton and QualityAlert using shadcn Skeleton, Alert, Badge, and Empty in src/components/dashboard/dashboard-skeleton.tsx and quality-alert.tsx
 
 **Checkpoint**: Every asynchronous region can render each state without using a numeric zero as a
 fallback.
@@ -30,14 +30,14 @@ fallback.
 **Independent Test**: Four primary cards, USD/TRY toggle, freshness, and real-vs-primary series work
 at desktop and mobile sizes.
 
-- [ ] T011 [P] [US1] Write failing metric-card value, status, method-link, and unavailable tests in tests/components/dashboard/metric-card.test.tsx
-- [ ] T012 [P] [US1] Write failing four-card order and currency-switch tests in tests/components/dashboard/kpi-grid.test.tsx
-- [ ] T013 [US1] Implement reusable full-composition MetricCard in src/components/dashboard/metric-card.tsx
-- [ ] T014 [US1] Implement current value, contribution/commission, lifetime/YTD dividend, and primary benchmark cards in src/components/dashboard/kpi-grid.tsx
-- [ ] T015 [US1] Implement accessible USD/TRY ToggleGroup and filter URL state in src/components/dashboard/currency-toggle.tsx and src/hooks/use-dashboard-filters.ts
-- [ ] T016 [US1] Implement header, last-update state, refresh action, and primary navigation in src/components/dashboard/dashboard-header.tsx
-- [ ] T017 [US1] Compose the responsive shell and overview in src/components/dashboard/dashboard-shell.tsx and overview-panel.tsx
-- [ ] T018 [US1] Replace the monolithic content of src/app/page.tsx with the thin dashboard shell boundary
+- [x] T011 [P] [US1] Write failing metric-card value, status, method-link, and unavailable tests in tests/components/dashboard/metric-card.test.tsx
+- [x] T012 [P] [US1] Write failing four-card order and currency-switch tests in tests/components/dashboard/kpi-grid.test.tsx
+- [x] T013 [US1] Implement reusable full-composition MetricCard in src/components/dashboard/metric-card.tsx
+- [x] T014 [US1] Implement current value, contribution/commission, lifetime/YTD dividend, and primary benchmark cards in src/components/dashboard/kpi-grid.tsx
+- [x] T015 [US1] Implement accessible USD/TRY ToggleGroup and filter URL state in src/components/dashboard/currency-toggle.tsx and src/hooks/use-dashboard-filters.ts
+- [x] T016 [US1] Implement header, last-update state, refresh action, and primary navigation in src/components/dashboard/dashboard-header.tsx
+- [x] T017 [US1] Compose the responsive shell and overview in src/components/dashboard/dashboard-shell.tsx and overview-panel.tsx
+- [x] T018 [US1] Replace the monolithic content of src/app/page.tsx with the thin dashboard shell boundary
 
 **Checkpoint**: The daily overview is usable even when all detail tabs are deferred.
 
@@ -46,9 +46,9 @@ at desktop and mobile sizes.
 **Independent Test**: Value/return, currency, range, benchmark series, markers, and methodology
 detail remain consistent.
 
-- [ ] T019 [P] [US2] Write failing chart filter, coverage, marker, tooltip, and quality-state tests in tests/components/dashboard/performance-explorer.test.tsx
+- [x] T019 [P] [US2] Write failing chart filter, coverage, marker, tooltip, and quality-state tests in tests/components/dashboard/performance-explorer.test.tsx
 - [ ] T020 [P] [US2] Write failing benchmark metric/method table tests in tests/components/dashboard/benchmarks-panel.test.tsx
-- [ ] T021 [US2] Implement dynamically loaded Recharts value/return explorer and event markers in src/components/dashboard/performance-explorer.tsx
+- [x] T021 [US2] Implement dynamically loaded Recharts value/return explorer and event markers in src/components/dashboard/performance-explorer.tsx
 - [ ] T022 [US2] Implement AssetsPanel open-position cards/table in src/components/dashboard/assets-panel.tsx
 - [ ] T023 [US2] Implement pure-method explanation and benchmark comparison table/cards in src/components/dashboard/benchmarks-panel.tsx
 - [ ] T024 [US2] Add Overview, Assets, Dividends, Benchmark, and Transactions TabsList composition to src/components/dashboard/dashboard-shell.tsx
