@@ -114,6 +114,49 @@ describe.skipIf(!databaseUrl).sequential("transactional SQLite importer", () => 
     })
   })
 
+  it("normalizes compatibility-equivalent legacy usernames to the login lookup form", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "portfolio-username-"))
+    const sourcePath = join(directory, "legacy-username.db")
+    copyFileSync(fixturePath, sourcePath)
+    const sqlite = new Database(sourcePath)
+    sqlite.prepare(`update "User" set username = ?`).run(" ＦＯＯ ")
+    sqlite.close()
+
+    try {
+      await migrateLegacySqlite({
+        sourcePath,
+        databaseUrl: databaseUrl!,
+        mode: "apply",
+        runId: "fixture-username-normalization",
+      })
+      const result = await pool!.query(`select username from "User"`)
+      expect(result.rows).toEqual([{ username: "foo" }])
+    } finally {
+      rmSync(directory, { recursive: true, force: true })
+    }
+  })
+
+  it("fails cutover explicitly when a legacy username normalizes to empty", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "portfolio-empty-username-"))
+    const sourcePath = join(directory, "legacy-empty-username.db")
+    copyFileSync(fixturePath, sourcePath)
+    const sqlite = new Database(sourcePath)
+    sqlite.prepare(`update "User" set username = ?`).run("   ")
+    sqlite.close()
+
+    try {
+      await expect(migrateLegacySqlite({
+        sourcePath,
+        databaseUrl: databaseUrl!,
+        mode: "apply",
+        runId: "fixture-empty-username",
+      })).rejects.toThrow(/username.*empty|normalization/i)
+      expect(await targetCounts()).toEqual({ users: 0, settings: 0, flows: 0, trades: 0, dividends: 0, fx: 0 })
+    } finally {
+      rmSync(directory, { recursive: true, force: true })
+    }
+  })
+
   it("rolls every inserted row back when the transaction fails before commit", async () => {
     await expect(migrateLegacySqlite({
       sourcePath: fixturePath,

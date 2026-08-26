@@ -36,6 +36,7 @@ model User {
   username             String                @unique
   passwordHash         String
   passwordScheme       PasswordScheme        @default(ARGON2ID)
+  sessionVersion       Int                   @default(0)
   displayName          String?
   createdAt            DateTime              @default(now()) @db.Timestamptz(3)
   updatedAt            DateTime              @default(now()) @updatedAt @db.Timestamptz(3)
@@ -175,4 +176,5 @@ model AuthThrottle {
   updatedAt       DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
 
   @@index([blockedUntil])
+  @@index([updatedAt])
 }

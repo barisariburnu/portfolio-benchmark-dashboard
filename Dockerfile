@@ -21,6 +21,7 @@ RUN DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build npx prisma genera
 # Build Next.js (uses standalone output defined in next.config.ts)
 RUN DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build \
     JWT_SECRET=build-only-secret-with-at-least-32-bytes \
+    APP_PUBLIC_ORIGIN=https://portfolio.example \
     ALLOW_REGISTRATION=false \
     npm run build
 
@@ -44,6 +45,7 @@ COPY --from=builder /app/public ./public
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /app/prisma.runtime.config.mjs ./prisma.runtime.config.mjs
 
 # Dependencies for runner
 RUN apk add --no-cache su-exec

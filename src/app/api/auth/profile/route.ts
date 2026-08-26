@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getUserFromRequest, signToken, getCookieName } from '@/lib/auth';
+import { getUserFromRequest } from '@/lib/auth';
 import { db } from '@/lib/db';
 
 // PATCH /api/auth/profile — Update user profile (displayName, username)
@@ -80,30 +80,15 @@ export async function PATCH(request: NextRequest) {
     const updatedUser = await db.user.update({
       where: { id: user.userId },
       data: updateData,
-      select: { id: true, username: true, displayName: true, createdAt: true },
+      select: { id: true, username: true, displayName: true, createdAt: true, sessionVersion: true },
     });
 
-    // If username changed, we need to re-sign the JWT token
     const response = NextResponse.json({
       userId: updatedUser.id,
       username: updatedUser.username,
       displayName: updatedUser.displayName,
       createdAt: updatedUser.createdAt,
     });
-
-    if (updateData.username) {
-      const token = await signToken({
-        userId: updatedUser.id,
-        username: updatedUser.username,
-      });
-      response.cookies.set(getCookieName(), token, {
-        httpOnly: true,
-        secure: false,
-        sameSite: 'lax',
-        maxAge: 60 * 60 * 24 * 7, // 7 days
-        path: '/',
-      });
-    }
 
     return response;
   } catch (error) {

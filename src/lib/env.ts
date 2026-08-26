@@ -5,6 +5,7 @@ export interface AppEnvironment {
   databaseConnectionTimeoutMs: number
   databaseIdleTimeoutMs: number
   jwtSecret: string
+  appPublicOrigin: string | null
   allowRegistration: boolean
   sessionCookieName: string
   sessionTtlSeconds: number
@@ -74,10 +75,44 @@ function jwtSecret(source: EnvironmentSource): string {
   if (new TextEncoder().encode(secret).byteLength < 32) {
     throw new Error("JWT_SECRET must contain at least 32 bytes")
   }
-  if (/change-this|replace-me|<.+>/i.test(secret)) {
+  if (/change-this|change-in-production|replace-me|<.+>/i.test(secret)) {
     throw new Error("JWT_SECRET must not be a placeholder value")
   }
   return secret
+}
+
+function sessionCookieName(source: EnvironmentSource): string {
+  const name = source.SESSION_COOKIE_NAME ?? "portfolio_session"
+  // RFC 6265 cookie-name uses the HTTP token character set.
+  if (!/^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/.test(name)) {
+    throw new Error("SESSION_COOKIE_NAME must be a valid HTTP cookie token")
+  }
+  return name
+}
+
+function appPublicOrigin(
+  source: EnvironmentSource,
+  nodeEnv: AppEnvironment["nodeEnv"],
+): string | null {
+  const raw = source.APP_PUBLIC_ORIGIN?.trim()
+  if (!raw) {
+    if (nodeEnv === "production") throw new Error("APP_PUBLIC_ORIGIN is required in production")
+    return null
+  }
+  let parsed: URL
+  try {
+    parsed = new URL(raw)
+  } catch {
+    throw new Error("APP_PUBLIC_ORIGIN must be a valid absolute URL origin")
+  }
+  if ((parsed.protocol !== "https:" && parsed.protocol !== "http:")
+    || parsed.username || parsed.password || parsed.pathname !== "/" || parsed.search || parsed.hash) {
+    throw new Error("APP_PUBLIC_ORIGIN must contain only an HTTP(S) origin")
+  }
+  if (nodeEnv === "production" && parsed.protocol !== "https:") {
+    throw new Error("APP_PUBLIC_ORIGIN must use HTTPS in production")
+  }
+  return parsed.origin
 }
 
 export function parseEnvironment(source: EnvironmentSource): AppEnvironment {
@@ -100,8 +135,9 @@ export function parseEnvironment(source: EnvironmentSource): AppEnvironment {
     databaseConnectionTimeoutMs: integer(source, "DATABASE_CONNECTION_TIMEOUT_MS", 5000, 100, 120_000),
     databaseIdleTimeoutMs: integer(source, "DATABASE_IDLE_TIMEOUT_MS", 60_000, 1000, 3_600_000),
     jwtSecret: jwtSecret(source),
+    appPublicOrigin: appPublicOrigin(source, nodeEnv as AppEnvironment["nodeEnv"]),
     allowRegistration: boolean(source, "ALLOW_REGISTRATION", false),
-    sessionCookieName: source.SESSION_COOKIE_NAME?.trim() || "portfolio_session",
+    sessionCookieName: sessionCookieName(source),
     sessionTtlSeconds: integer(source, "SESSION_TTL_SECONDS", 604_800, 300, 31_536_000),
     authRateLimitMaxFailures: integer(source, "AUTH_RATE_LIMIT_MAX_FAILURES", 5, 1, 100),
     authRateLimitWindowSeconds: integer(source, "AUTH_RATE_LIMIT_WINDOW_SECONDS", 900, 1, 86_400),

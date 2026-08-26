@@ -163,6 +163,10 @@ function nonnegative(value: number, scale: number, label: string): string {
   return decimal.toDecimalPlaces(scale, Decimal.ROUND_HALF_UP).toFixed(scale)
 }
 
+function normalizedUsername(username: string): string {
+  return username.normalize("NFKC").trim().toLocaleLowerCase("en-US")
+}
+
 function readAndNormalizeSource(sourcePath: string): NormalizedLegacySource {
   const sqlite = new Database(sourcePath, { readonly: true, fileMustExist: true })
   try {
@@ -174,8 +178,11 @@ function readAndNormalizeSource(sourcePath: string): NormalizedLegacySource {
     const userIds = new Set(users.map((user) => user.id))
 
     if (users.length === 0) throw new TypeError("Legacy source has no users")
-    if (new Set(users.map((user) => user.username.trim().toLocaleLowerCase("en-US"))).size !== users.length) {
-      throw new TypeError("Legacy usernames collide after case normalization")
+    if (users.some((user) => !normalizedUsername(user.username))) {
+      throw new TypeError("Legacy username is empty after compatibility normalization")
+    }
+    if (new Set(users.map((user) => normalizedUsername(user.username))).size !== users.length) {
+      throw new TypeError("Legacy usernames collide after compatibility normalization")
     }
     for (const setting of settings) {
       if (!setting.userId || !userIds.has(setting.userId)) throw new TypeError(`Orphan setting ownership: ${setting.id}`)
@@ -189,7 +196,7 @@ function readAndNormalizeSource(sourcePath: string): NormalizedLegacySource {
 
     const normalizedUsers: NormalizedUser[] = users.map((user) => ({
       ...user,
-      username: user.username.trim().toLocaleLowerCase("en-US"),
+      username: normalizedUsername(user.username),
       createdAtIso: instant(user.createdAt, `User ${user.id} createdAt`),
       updatedAtIso: instant(user.updatedAt, `User ${user.id} updatedAt`),
     }))

@@ -22,6 +22,7 @@ function composeConfig() {
       APP_DATABASE_PASSWORD: "compose-test-app-password",
       DATABASE_URL: "postgresql://portfolio_app:compose-test-app-password@postgres:5432/portfolio?schema=public",
       JWT_SECRET: "compose-test-jwt-secret-is-at-least-32-bytes",
+      APP_PUBLIC_ORIGIN: "https://portfolio.example",
     },
   })
   return JSON.parse(output)
@@ -69,6 +70,7 @@ describe("production Compose security contract", () => {
     expect(compose).not.toContain("change-this-secret")
     expect(compose).not.toContain("file:/app/data")
     expect(compose).toMatch(/JWT_SECRET:\s*\$\{JWT_SECRET:\?/)
+    expect(compose).toMatch(/APP_PUBLIC_ORIGIN:\s*\$\{APP_PUBLIC_ORIGIN:\?/)
     expect(compose).toMatch(/POSTGRES_PASSWORD:\s*\$\{POSTGRES_ADMIN_PASSWORD:\?/)
     expect(roleScript).toContain("NOSUPERUSER")
     expect(roleScript).toContain("NOCREATEDB")
@@ -76,7 +78,7 @@ describe("production Compose security contract", () => {
     expect(roleScript).not.toMatch(/\bSUPERUSER\b(?!.*NO)/)
 
     const env = { ...process.env }
-    for (const key of ["DATABASE_URL", "JWT_SECRET", "POSTGRES_ADMIN_USER", "POSTGRES_ADMIN_PASSWORD", "APP_DATABASE_PASSWORD"]) {
+    for (const key of ["DATABASE_URL", "JWT_SECRET", "APP_PUBLIC_ORIGIN", "POSTGRES_ADMIN_USER", "POSTGRES_ADMIN_PASSWORD", "APP_DATABASE_PASSWORD"]) {
       delete env[key]
     }
     expect(() => execFileSync("docker", ["compose", "config", "--format", "json"], {
@@ -92,16 +94,30 @@ describe("production Compose security contract", () => {
     expect(caddy).not.toContain("XTransformPort")
   })
 
+  it("ships the Prisma runtime config required by safe migration deployment", () => {
+    const dockerfile = readFileSync(resolve("Dockerfile"), "utf8")
+    const entrypoint = readFileSync(resolve("entrypoint.sh"), "utf8")
+
+    const runtimeConfig = readFileSync(resolve("prisma.runtime.config.mjs"), "utf8")
+
+    expect(dockerfile).toContain("COPY --from=builder /app/prisma.runtime.config.mjs ./prisma.runtime.config.mjs")
+    expect(runtimeConfig).not.toMatch(/from\s+["']@prisma\/config/)
+    expect(entrypoint).toContain("--config=./prisma.runtime.config.mjs")
+    expect(entrypoint).toContain("prisma migrate deploy")
+    expect(entrypoint).not.toMatch(/prisma\s+db\s+push/)
+    expect(entrypoint).not.toContain("accept-data-loss")
+  })
+
   it("ships public-port refusal checks and secret-free DBeaver SSH instructions", () => {
     const smoke = readFileSync(resolve("scripts/network-smoke.sh"), "utf8")
     const runbook = readFileSync(resolve("docs/runbooks/postgres-dbeaver.md"), "utf8")
 
     expect(smoke).toContain("127.0.0.1")
     expect(smoke).toContain("PUBLIC_SERVER_IP")
-    expect(smoke).toMatch(/public.*refus|refus.*public/is)
+    expect(smoke).toMatch(/public[\s\S]*refus|refus[\s\S]*public/i)
     expect(runbook).toContain("127.0.0.1")
     expect(runbook).toContain("55437")
-    expect(runbook).toMatch(/SSH.*Tunnel/is)
+    expect(runbook).toMatch(/SSH[\s\S]*Tunnel/i)
     expect(runbook).toContain("portfolio_admin")
     expect(runbook).toContain("portfolio_app")
     expect(runbook).not.toMatch(/password\s*[:=]\s*\S+/i)

@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getExchangeRate } from '@/lib/yahoo-finance';
+import { getUserFromRequest } from '@/lib/auth';
 
 // GET /api/exchange-rate?date=2024-01-15 — Get USD/TRY exchange rate
 export async function GET(request: NextRequest) {
   try {
+    if (!await getUserFromRequest(request)) {
+      return NextResponse.json({ error: 'Oturum açmanız gerekiyor.' }, { status: 401 });
+    }
     const { searchParams } = new URL(request.url);
     const dateParam = searchParams.get('date');
 

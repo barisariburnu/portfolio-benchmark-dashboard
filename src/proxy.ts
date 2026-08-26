@@ -1,79 +1,54 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { verifyToken, getCookieName } from '@/lib/auth';
+import { NextRequest, NextResponse } from "next/server"
 
-// Routes that don't require authentication
-const publicPaths = ['/login', '/register'];
-const publicApiPrefixes = ['/api/auth/'];
+import { getEnvironment } from "@/lib/env"
+import {
+  expiredSessionCookieOptions,
+  getCookieName,
+  verifyToken,
+} from "@/services/auth/session"
+
+const publicAuthApis = new Set([
+  "/api/auth/login",
+  "/api/auth/logout",
+  "/api/auth/register",
+])
 
 export default async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname } = request.nextUrl
 
-  // Allow public paths
-  if (publicPaths.some(p => pathname.startsWith(p))) {
-    return NextResponse.next();
+  if (pathname === "/login" || publicAuthApis.has(pathname)) {
+    return NextResponse.next()
+  }
+  if (pathname === "/register") {
+    return getEnvironment().allowRegistration
+      ? NextResponse.next()
+      : NextResponse.redirect(new URL("/login", request.url))
+  }
+  if (pathname.startsWith("/_next/") || pathname === "/favicon.ico") {
+    return NextResponse.next()
   }
 
-  // Allow public API routes
-  if (publicApiPrefixes.some(p => pathname.startsWith(p))) {
-    return NextResponse.next();
-  }
-
-  // Allow static files and Next.js internals
-  if (
-    pathname.startsWith('/_next') ||
-    pathname.startsWith('/favicon') ||
-    pathname.includes('.') // static files
-  ) {
-    return NextResponse.next();
-  }
-
-  // Check for auth token
-  const token = request.cookies.get(getCookieName())?.value;
-
+  const token = request.cookies.get(getCookieName())?.value
   if (!token) {
-    // Redirect to login for page requests
-    if (!pathname.startsWith('/api/')) {
-      const loginUrl = new URL('/login', request.url);
-      return NextResponse.redirect(loginUrl);
+    if (!pathname.startsWith("/api/")) {
+      return NextResponse.redirect(new URL("/login", request.url))
     }
-    // Return 401 for API requests
-    return NextResponse.json(
-      { error: 'Oturum açmanız gerekiyor.' },
-      { status: 401 },
-    );
+    return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 })
   }
 
-  // Verify token
-  const payload = await verifyToken(token);
-
+  const payload = await verifyToken(token)
   if (!payload) {
-    // Clear invalid token and redirect
-    if (!pathname.startsWith('/api/')) {
-      const loginUrl = new URL('/login', request.url);
-      const response = NextResponse.redirect(loginUrl);
-      response.cookies.set(getCookieName(), '', { maxAge: 0, path: '/' });
-      return response;
+    if (!pathname.startsWith("/api/")) {
+      const response = NextResponse.redirect(new URL("/login", request.url))
+      response.cookies.set(getCookieName(), "", expiredSessionCookieOptions())
+      return response
     }
-    return NextResponse.json(
-      { error: 'Geçersiz oturum. Lütfen tekrar giriş yapın.' },
-      { status: 401 },
-    );
+    return NextResponse.json({ error: "Geçersiz oturum. Lütfen tekrar giriş yapın." }, { status: 401 })
   }
 
-  // Add user info to request headers for API routes to use
-  const requestHeaders = new Headers(request.headers);
-  requestHeaders.set('x-user-id', payload.userId);
-  requestHeaders.set('x-user-username', payload.username);
-
-  return NextResponse.next({
-    request: {
-      headers: requestHeaders,
-    },
-  });
+  return NextResponse.next()
 }
 
 export const config = {
-  matcher: [
-    '/((?!_next/static|_next/image|favicon.ico).*)',
-  ],
-};
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+}

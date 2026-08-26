@@ -58,14 +58,14 @@ report with exact counts, totals, ownership, and open quantities.
 **Independent Test**: Secret omission, legacy rehash, secure cookies, disabled registration, trusted
 header spoofing, expiry, logout, and rate limiting all pass.
 
-- [ ] T024 [P] [US3] Write failing Argon2id, legacy-upgrade, and constant-result auth tests in tests/unit/auth/password.test.ts
-- [ ] T025 [P] [US3] Write failing throttle-window and privacy-key tests in tests/unit/auth/login-throttle.test.ts
-- [ ] T026 [US3] Implement Argon2id hashing and one-time legacy verification upgrade in src/lib/auth.ts
-- [ ] T027 [US3] Implement persisted login throttling in src/services/auth/login-throttle.ts
-- [ ] T028 [US3] Require validated JWT secret and issue HttpOnly Secure SameSite=Lax expiring cookies in src/lib/auth.ts and src/app/api/auth/login/route.ts
-- [ ] T029 [US3] Remove x-user-id/x-user-username trust and verify signed sessions in src/proxy.ts and protected route helpers
-- [ ] T030 [US3] Gate src/app/api/auth/register/route.ts and src/app/register/page.tsx behind ALLOW_REGISTRATION=false by default
-- [ ] T031 [US3] Add login, logout, registration, spoofed-header, rate-limit, and password-upgrade flows to tests/e2e/auth.spec.ts
+- [X] T024 [P] [US3] Write failing Argon2id, legacy-upgrade, and constant-result auth tests in tests/unit/auth/password.test.ts
+- [X] T025 [P] [US3] Write failing throttle-window and privacy-key tests in tests/unit/auth/login-throttle.test.ts
+- [X] T026 [US3] Implement Argon2id hashing and one-time legacy verification upgrade in src/lib/auth.ts
+- [X] T027 [US3] Implement persisted login throttling in src/services/auth/login-throttle.ts
+- [X] T028 [US3] Require validated JWT secret and issue HttpOnly Secure SameSite=Lax expiring cookies in src/lib/auth.ts and src/app/api/auth/login/route.ts
+- [X] T029 [US3] Remove x-user-id/x-user-username trust and verify signed sessions in src/proxy.ts and protected route helpers
+- [X] T030 [US3] Gate src/app/api/auth/register/route.ts and src/app/register/page.tsx behind ALLOW_REGISTRATION=false by default
+- [X] T031 [US3] Add login, logout, registration, spoofed-header, rate-limit, and password-upgrade flows to tests/e2e/auth.spec.ts
 
 **Checkpoint**: Existing owner can log in and is transparently rehashed; unauthorized paths fail.
 
@@ -77,7 +77,7 @@ restored within the runbook target.
 - [ ] T032 [P] [US4] Write backup filename, checksum, retention, failure, and restore-smoke tests in tests/integration/postgres/backup.test.ts
 - [ ] T033 [US4] Implement custom-format dump, checksum, permissions, and 30-day retention in scripts/db-backup.sh
 - [ ] T034 [US4] Implement empty-target restore plus migration/reconciliation checks in scripts/db-restore-smoke.sh
-- [ ] T035 [US4] Replace entrypoint db push with prisma generate and prisma migrate deploy in entrypoint.sh and Dockerfile
+- [X] T035 [US4] Replace entrypoint db push with prisma generate and prisma migrate deploy in entrypoint.sh and Dockerfile
 - [ ] T036 [US4] Document backup scheduling and restore evidence in docs/runbooks/database-backup-restore.md
 - [ ] T037 [US4] Document preflight, freeze, backup, import, reconcile, smoke, secret rotation, acceptance, and rollback in docs/runbooks/production-cutover.md
 - [ ] T038 [US4] Execute the full staging quickstart and save secret-free evidence under .artifacts/cutover-rehearsal/

@@ -1,13 +1,8 @@
 #!/bin/sh
-set -e
+set -eu
 
-# Fix permissions for the data directory (needed if volume is mounted)
-chown -R nextjs:nodejs /app/data
+echo "Applying committed PostgreSQL migrations..."
+prisma migrate deploy --config=./prisma.runtime.config.mjs --schema=./prisma/schema.prisma
 
-# Run database migrations/push if needed as nextjs user
-echo "Running database initialization..."
-su-exec nextjs prisma db push --schema=./prisma/schema.prisma --accept-data-loss --url "$DATABASE_URL"
-
-# Start the application as nextjs user
-echo "Starting application..."
+echo "Starting portfolio application..."
 exec su-exec nextjs node server.js

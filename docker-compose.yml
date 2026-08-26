@@ -12,6 +12,7 @@ services:
       DATABASE_CONNECTION_TIMEOUT_MS: ${DATABASE_CONNECTION_TIMEOUT_MS:-5000}
       DATABASE_IDLE_TIMEOUT_MS: ${DATABASE_IDLE_TIMEOUT_MS:-60000}
       JWT_SECRET: ${JWT_SECRET:?Set a random JWT secret of at least 32 bytes}
+      APP_PUBLIC_ORIGIN: ${APP_PUBLIC_ORIGIN:?Set the public HTTPS origin, for example https://portfolio.example.com}
       ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-false}
       SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-portfolio_session}
       SESSION_TTL_SECONDS: ${SESSION_TTL_SECONDS:-604800}

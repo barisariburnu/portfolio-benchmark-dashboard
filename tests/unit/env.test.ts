@@ -7,6 +7,7 @@ function validEnvironment(overrides: Record<string, string | undefined> = {}) {
     NODE_ENV: "production",
     DATABASE_URL: "postgresql://portfolio_app:encoded%21password@postgres:5432/portfolio?schema=public",
     JWT_SECRET: "0123456789abcdef0123456789abcdef",
+    APP_PUBLIC_ORIGIN: "https://portfolio.example",
     ALLOW_REGISTRATION: "false",
     POSTGRES_HOST_PORT: "55437",
     POSTGRES_TEST_HOST_PORT: "55438",
@@ -20,12 +21,22 @@ describe("typed environment configuration", () => {
     expect(() => parseEnvironment(validEnvironment({ DATABASE_URL: undefined }))).toThrow(/DATABASE_URL.*required/i)
     expect(() => parseEnvironment(validEnvironment({ JWT_SECRET: undefined }))).toThrow(/JWT_SECRET.*required/i)
     expect(() => parseEnvironment(validEnvironment({ JWT_SECRET: "too-short" }))).toThrow(/32.*bytes/i)
+    expect(() => parseEnvironment(validEnvironment({
+      JWT_SECRET: "portfolio-benchmark-dashboard-secret-key-change-in-production",
+    }))).toThrow(/placeholder|known|unsafe/i)
   })
 
   it("accepts only PostgreSQL connection URLs with credentials", () => {
     expect(() => parseEnvironment(validEnvironment({ DATABASE_URL: "file:./portfolio.db" }))).toThrow(/postgres/i)
     expect(() => parseEnvironment(validEnvironment({ DATABASE_URL: "postgresql://postgres:5432/portfolio" }))).toThrow(/credentials/i)
     expect(parseEnvironment(validEnvironment()).databaseUrl).toContain("postgresql://")
+  })
+
+  it("requires an exact HTTPS public origin in production", () => {
+    expect(parseEnvironment(validEnvironment()).appPublicOrigin).toBe("https://portfolio.example")
+    expect(() => parseEnvironment(validEnvironment({ APP_PUBLIC_ORIGIN: undefined }))).toThrow(/APP_PUBLIC_ORIGIN.*required/i)
+    expect(() => parseEnvironment(validEnvironment({ APP_PUBLIC_ORIGIN: "http://portfolio.example" }))).toThrow(/HTTPS/i)
+    expect(() => parseEnvironment(validEnvironment({ APP_PUBLIC_ORIGIN: "https://portfolio.example/path" }))).toThrow(/origin/i)
   })
 
   it("uses the approved unique host port and rejects collisions or invalid ports", () => {
@@ -39,6 +50,15 @@ describe("typed environment configuration", () => {
     expect(parseEnvironment(validEnvironment({ ALLOW_REGISTRATION: undefined })).allowRegistration).toBe(false)
     expect(parseEnvironment(validEnvironment({ ALLOW_REGISTRATION: "true" })).allowRegistration).toBe(true)
     expect(() => parseEnvironment(validEnvironment({ ALLOW_REGISTRATION: "yes" }))).toThrow(/ALLOW_REGISTRATION/i)
+  })
+
+  it("rejects cookie names that cannot be serialized safely", () => {
+    expect(parseEnvironment(validEnvironment({ SESSION_COOKIE_NAME: "portfolio_session" })).sessionCookieName)
+      .toBe("portfolio_session")
+    for (const invalid of ["bad;name", "bad name", "bad=name", "\r\ninjected"]) {
+      expect(() => parseEnvironment(validEnvironment({ SESSION_COOKIE_NAME: invalid })))
+        .toThrow(/SESSION_COOKIE_NAME/i)
+    }
   })
 
   it("bounds database pool and timeout configuration", () => {
