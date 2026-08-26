@@ -97,9 +97,9 @@ export function DashboardShell() {
               : <DataRegionState description={eventsQuery.error instanceof Error ? eventsQuery.error.message : "İşlem geçmişi yükleniyor."} state={eventsQuery.isError ? "error" : "loading"} />}
             </TabsContent>
           </Tabs>
-          <EventDialog analysis={analysis} onOpenChange={setEventDialogOpen} open={eventDialogOpen} />
         </>
       )}
+      <EventDialog analysis={analysis} onOpenChange={setEventDialogOpen} open={eventDialogOpen} />
     </main>
   )
 }

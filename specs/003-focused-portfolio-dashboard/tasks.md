@@ -83,14 +83,14 @@ reversal flows work with keyboard and mobile viewport.
 
 ## Phase 7: Accessibility, Responsive, and Visual QA
 
-- [ ] T037 [P] Add desktop overview, benchmark, and dividend journeys to tests/e2e/dashboard-desktop.spec.ts
-- [ ] T038 [P] Add 390x844 overflow, Drawer, tab, chart-filter, and event journeys to tests/e2e/dashboard-mobile.spec.ts
-- [ ] T039 [P] Add combined investment, dividend, sale, withdrawal, validation, and reversal journeys to tests/e2e/event-entry.spec.ts
-- [ ] T040 Add keyboard-only, reduced-motion, focus-visible, and non-color status assertions to the Playwright accessibility project
-- [ ] T041 Compare 1440x900 and 390x844 implementation screenshots side-by-side with the approved A artifact and fix mismatches in src/app/globals.css and dashboard components
-- [ ] T042 Run component tests, e2e projects, typecheck, lint, production build, and all assertions in quickstart.md
-- [ ] T043 Add and pass an observed usability test proving a signed-in user can identify current value, contribution, lifetime dividends, and primary benchmark comparison within 10 seconds in tests/e2e/dashboard-usability.spec.ts
-- [ ] T044 Add and pass a timed Playwright test proving linked USD DEPOSIT plus BUY entry can be completed in under 60 seconds in tests/e2e/event-entry.spec.ts
+- [x] T037 [P] Add desktop overview, benchmark, and dividend journeys to tests/e2e/dashboard-desktop.spec.ts
+- [x] T038 [P] Add 390x844 overflow, Drawer, tab, chart-filter, and event journeys to tests/e2e/dashboard-mobile.spec.ts
+- [x] T039 [P] Add combined investment, dividend, sale, withdrawal, validation, and reversal journeys to tests/e2e/event-entry.spec.ts
+- [x] T040 Add keyboard-only, reduced-motion, focus-visible, and non-color status assertions to the Playwright accessibility project
+- [x] T041 Compare 1440x900 and 390x844 implementation screenshots side-by-side with the approved A artifact and fix mismatches in src/app/globals.css and dashboard components
+- [x] T042 Run component tests, e2e projects, typecheck, lint, production build, and all assertions in quickstart.md
+- [x] T043 Add and pass an observed usability test proving a signed-in user can identify current value, contribution, lifetime dividends, and primary benchmark comparison within 10 seconds in tests/e2e/dashboard-usability.spec.ts
+- [x] T044 Add and pass a timed Playwright test proving linked USD DEPOSIT plus BUY entry can be completed in under 60 seconds in tests/e2e/event-entry.spec.ts
 
 ## Dependencies and Execution Order
 

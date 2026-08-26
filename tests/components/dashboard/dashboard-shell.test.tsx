@@ -15,6 +15,7 @@ const analysis = parsePortfolioAnalysis({
   benchmarks: [{ symbol: "VTI", displayName: "US Market", method: "pure-adjusted-close", units: "4", valueUSD: "1200", netContributedUSD: "999", commissionUSD: "1", differenceFromPortfolioUSD: "0", simpleReturn: metric, xirr: metric, twr: metric, qualityIssues: [] }],
   dividends, qualityIssues: [],
 })
+let currentAnalysis = analysis
 
 let activeTab: DashboardTab = "overview"
 const setActiveTab = vi.fn()
@@ -23,7 +24,7 @@ vi.mock("@/hooks/use-dashboard-filters", () => ({
   useDashboardFilters: () => ({ currency: "USD", setCurrency: vi.fn(), activeTab, setActiveTab }),
 }))
 vi.mock("@/hooks/use-portfolio-analysis", () => ({
-  usePortfolioAnalysis: () => ({ data: analysis, isLoading: false, isError: false, isFetching: false }),
+  usePortfolioAnalysis: () => ({ data: currentAnalysis, isLoading: false, isError: false, isFetching: false }),
   usePortfolioTimeseries: () => ({ isLoading: true, isFetching: false }),
 }))
 vi.mock("@/hooks/use-dividend-summary", () => ({
@@ -38,7 +39,7 @@ function renderShell() {
 }
 
 describe("DashboardShell", () => {
-  beforeEach(() => { activeTab = "overview"; setActiveTab.mockClear() })
+  beforeEach(() => { activeTab = "overview"; currentAnalysis = analysis; setActiveTab.mockClear() })
 
   it("exposes all five detail destinations and the valuation date", () => {
     renderShell()
@@ -60,6 +61,25 @@ describe("DashboardShell", () => {
   })
 
   it("opens the event dialog from the primary action", async () => {
+    renderShell()
+    await userEvent.click(screen.getByRole("button", { name: "İşlem Ekle" }))
+    expect(screen.getByRole("dialog", { name: "Yeni İşlem" })).toBeInTheDocument()
+  })
+
+  it("opens the first-event dialog for an empty portfolio", async () => {
+    currentAnalysis = parsePortfolioAnalysis({
+      ...analysis,
+      portfolio: {
+        ...analysis.portfolio,
+        valueUSD: "0",
+        depositsUSD: "0",
+        netContributedUSD: "0",
+        gainUSD: "0",
+        positions: [],
+      },
+      dividends: { ...analysis.dividends, lifetimeNetUSD: "0", yearToDateNetUSD: "0" },
+    })
+
     renderShell()
     await userEvent.click(screen.getByRole("button", { name: "İşlem Ekle" }))
     expect(screen.getByRole("dialog", { name: "Yeni İşlem" })).toBeInTheDocument()

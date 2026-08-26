@@ -29,8 +29,8 @@ export function MetricCard({
   trend?: "positive" | "negative" | "neutral"
 }) {
   return (
-    <Card className="min-w-0">
-      <CardHeader className="gap-2">
+    <Card className="min-w-0 gap-4 py-5">
+      <CardHeader className="gap-2 px-5">
         <div className="flex items-start justify-between gap-3">
           <CardTitle><h2>{title}</h2></CardTitle>
           {state === "stale" ? <Badge variant="secondary">Eski veri</Badge>
@@ -39,7 +39,7 @@ export function MetricCard({
         </div>
         <CardDescription>{description ?? `${asOf} itibarıyla`}</CardDescription>
       </CardHeader>
-      <CardContent className="flex min-h-20 flex-col gap-3">
+      <CardContent className="flex min-h-16 flex-col gap-2 px-5">
         {value ? (
           <p className="font-mono text-3xl font-semibold tracking-tight tabular-nums">{value}</p>
         ) : (
@@ -51,7 +51,7 @@ export function MetricCard({
           </div>
         ) : null}
       </CardContent>
-      <CardFooter className="min-h-10 justify-between gap-3 text-xs text-muted-foreground">
+      <CardFooter className="min-h-8 justify-between gap-3 px-5 text-xs text-muted-foreground">
         <span>{state === "fresh" ? "Güncel" : state === "unavailable" ? "Kaynak veri eksik" : "Kontrol gerekli"} · {asOf}</span>
         {detailLabel && onDetail ? (
           <Button aria-label={detailLabel} onClick={onDetail} size="sm" variant="ghost">
