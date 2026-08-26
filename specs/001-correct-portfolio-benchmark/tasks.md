@@ -14,12 +14,12 @@ before implementation.
 
 ## Phase 2: Foundational Domain Contracts
 
-- [ ] T004 [P] Write failing precision and serialization tests in tests/unit/domain/portfolio/money.test.ts
-- [ ] T005 Implement Money, Price, Quantity, FxRate, rounding, and decimal JSON helpers in src/domain/portfolio/money.ts
-- [ ] T006 [P] Write failing exact-date, next-trading-day, prior-valuation-date, stale, and missing tests in tests/unit/domain/portfolio/quality.test.ts
-- [ ] T007 Implement tagged observation selection and QualityIssue types in src/domain/portfolio/quality.ts
-- [ ] T008 Define CapitalFlow, Trade, DividendEvent, observation, position, and analysis interfaces in src/domain/portfolio/types.ts
-- [ ] T009 Define source-event and market-data repository interfaces in src/services/portfolio/repositories.ts
+- [X] T004 [P] Write failing precision and serialization tests in tests/unit/domain/portfolio/money.test.ts
+- [X] T005 Implement Money, Price, Quantity, FxRate, rounding, and decimal JSON helpers in src/domain/portfolio/money.ts
+- [X] T006 [P] Write failing exact-date, next-trading-day, prior-valuation-date, stale, and missing tests in tests/unit/domain/portfolio/quality.test.ts
+- [X] T007 Implement tagged observation selection and QualityIssue types in src/domain/portfolio/quality.ts
+- [X] T008 Define CapitalFlow, Trade, DividendEvent, observation, position, and analysis interfaces in src/domain/portfolio/types.ts
+- [X] T009 Define source-event and market-data repository interfaces in src/services/portfolio/repositories.ts
 
 **Checkpoint**: Domain values and data-quality selection work without Prisma or network access.
 

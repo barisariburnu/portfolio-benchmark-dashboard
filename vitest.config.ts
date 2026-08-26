@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url"
 import { defineConfig } from "vitest/config"
 
 const deterministicTestOptions = {
@@ -11,15 +12,18 @@ const deterministicTestOptions = {
   unstubGlobals: true,
 } as const
 
-export default defineConfig({
-  resolve: {
-    alias: {
-      "@": new URL("./src", import.meta.url).pathname,
-    },
+const resolveOptions = {
+  alias: {
+    "@": fileURLToPath(new URL("./src", import.meta.url)).replaceAll("\\", "/"),
   },
+}
+
+export default defineConfig({
+  resolve: resolveOptions,
   test: {
     projects: [
       {
+        resolve: resolveOptions,
         test: {
           ...deterministicTestOptions,
           name: "node",
@@ -33,6 +37,7 @@ export default defineConfig({
         },
       },
       {
+        resolve: resolveOptions,
         test: {
           ...deterministicTestOptions,
           name: "jsdom",
