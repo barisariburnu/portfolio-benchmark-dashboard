@@ -33,12 +33,12 @@ value, historical TRY contribution, current TRY value, and return.
 - [X] T012 [US1] Implement deterministic FIFO lot transitions in src/domain/portfolio/lots.ts
 - [X] T013 [US1] Implement real portfolio valuation and TRY attribution in src/domain/portfolio/portfolio.ts
 - [X] T014 [US1] Implement source normalization and analysis orchestration in src/services/portfolio/build-portfolio-analysis.ts
-- [ ] T015 [US1] Write the failing authenticated portfolio response integration test in tests/integration/portfolio-analysis.test.ts
-- [ ] T016 [US1] Replace calculation logic in src/app/api/portfolio/route.ts with buildPortfolioAnalysis and decimal-string responses
-- [ ] T017 [US1] Write failing authenticated validation, ownership, exact-date FX, and idempotency tests for POST /api/capital-flows in tests/contract/capital-flows-api.test.ts
-- [ ] T018 [US1] Implement authenticated POST /api/capital-flows with decimal-string input, user ownership, and explicit DEPOSIT/WITHDRAWAL semantics in src/app/api/capital-flows/route.ts
-- [ ] T019 [US1] Write failing portfolio-v2 contract and atomic linked USD DEPOSIT plus BUY request tests, including rollback on either invalid leg, in tests/contract/transactions-api.test.ts and tests/integration/linked-investment.test.ts
-- [ ] T020 [US1] Implement the atomic linked investment command and authenticated endpoint in src/services/portfolio/record-investment.ts and src/app/api/transactions/route.ts
+- [x] T015 [US1] Write the failing authenticated portfolio response integration test in tests/integration/portfolio-analysis.test.ts
+- [x] T016 [US1] Replace calculation logic in src/app/api/portfolio/route.ts with buildPortfolioAnalysis and decimal-string responses
+- [x] T017 [US1] Write failing authenticated validation, ownership, exact-date FX, and idempotency tests for POST /api/capital-flows in tests/contract/capital-flows-api.test.ts
+- [x] T018 [US1] Implement authenticated POST /api/capital-flows with decimal-string input, user ownership, and explicit DEPOSIT/WITHDRAWAL semantics in src/app/api/capital-flows/route.ts
+- [x] T019 [US1] Write failing portfolio-v2 contract and atomic linked USD DEPOSIT plus BUY request tests, including rollback on either invalid leg, in tests/contract/transactions-api.test.ts and tests/integration/linked-investment.test.ts
+- [x] T020 [US1] Implement the atomic linked investment command and authenticated endpoint in src/services/portfolio/record-investment.ts and src/app/api/transactions/route.ts
 
 **Checkpoint**: US1 passes independently with no benchmark selected.
 
@@ -52,7 +52,7 @@ capital flows and adjusted observations.
 - [X] T023 [US2] Implement pure adjusted-close benchmark simulation in src/domain/portfolio/benchmark.ts
 - [X] T024 [US2] Implement typed market observation mapping in src/lib/market-data/types.ts and src/lib/market-data/yahoo-provider.ts
 - [X] T025 [US2] Add benchmark orchestration and signed comparisons to src/services/portfolio/build-portfolio-analysis.ts
-- [ ] T026 [US2] Write and pass portfolio-v2 contract tests in tests/contract/portfolio-api.test.ts
+- [x] T026 [US2] Write and pass portfolio-v2 contract tests in tests/contract/portfolio-api.test.ts
 
 **Checkpoint**: US1 and US2 pass with provider calls replaced by fixtures.
 
@@ -64,8 +64,8 @@ totals reconcile without changing external capital.
 - [X] T027 [P] [US3] Write failing DRIP/cash, legacy-net, withholding, calendar-year, and no-double-count tests in tests/unit/domain/portfolio/dividends.test.ts
 - [X] T028 [US3] Implement dividend validation, aggregation, and reconciliation in src/domain/portfolio/dividends.ts
 - [X] T029 [US3] Add dividend summary output to src/services/portfolio/build-portfolio-analysis.ts
-- [ ] T030 [US3] Implement authenticated dividend summary GET behavior in src/app/api/dividends/route.ts
-- [ ] T031 [US3] Add mixed-year dividend integration assertions to tests/integration/portfolio-analysis.test.ts
+- [x] T030 [US3] Implement authenticated dividend summary GET behavior in src/app/api/dividends/route.ts
+- [x] T031 [US3] Add mixed-year dividend integration assertions to tests/integration/portfolio-analysis.test.ts
 
 **Checkpoint**: US3 totals reconcile to the source-event fixture exactly.
 
@@ -78,14 +78,14 @@ match the golden fixture.
 - [X] T033 [US4] Implement bracketed XIRR and external-flow-split TWR in src/domain/portfolio/returns.ts
 - [X] T034 [US4] Write failing daily series, event-marker, and missing-data tests in tests/unit/services/build-performance-series.test.ts
 - [X] T035 [US4] Implement reproducible time-series orchestration in src/services/portfolio/build-performance-series.ts
-- [ ] T036 [US4] Replace src/app/api/portfolio/timeseries/route.ts calculations with the new series service
+- [x] T036 [US4] Replace src/app/api/portfolio/timeseries/route.ts calculations with the new series service
 
 ## Phase 7: Polish and Removal
 
-- [ ] T037 [P] Update API methodology and decimal-string documentation in README.md
+- [x] T037 [P] Update API methodology and decimal-string documentation in README.md
 - [X] T038 Add and pass a fixture-backed performance test proving the complete portfolio analysis response is produced in under 1 second in tests/performance/portfolio-analysis.test.ts
 - [ ] T039 Run all feature-001 tests, typecheck, lint, and production build using specs/001-correct-portfolio-benchmark/quickstart.md
-- [ ] T040 Remove src/lib/portfolio-engine.ts only after parity and import scans prove no remaining consumers
+- [x] T040 Remove src/lib/portfolio-engine.ts only after parity and import scans prove no remaining consumers
 
 ## Dependencies and Execution Order
 

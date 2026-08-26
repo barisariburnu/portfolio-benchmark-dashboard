@@ -1,118 +1,59 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { db } from '@/lib/db';
-import { getExchangeRate } from '@/lib/yahoo-finance';
-import { getUserFromRequest } from '@/lib/auth';
+import { NextRequest, NextResponse } from "next/server"
 
-// ── Precision Helpers ───────────────────────────────────────────────────────
-function roundTo(value: number, decimals: number): number {
-  const factor = Math.pow(10, decimals);
-  return Math.round((value + Number.EPSILON) * factor) / factor;
-}
+import { serializeDecimals } from "@/domain/portfolio/money"
+import { getUserFromRequest } from "@/lib/auth"
+import { db } from "@/lib/db"
+import { createPrismaPortfolioRepositories } from "@/services/portfolio/prisma-repositories"
+import {
+  createLinkedInvestment,
+  IdempotencyConflictError,
+} from "@/services/portfolio/source-event-commands"
+import { linkedInvestmentRequestSchema } from "../source-event-schemas"
 
-// GET /api/transactions — List all transactions for the current user
 export async function GET(request: NextRequest) {
-  try {
-    const user = await getUserFromRequest(request);
-    if (!user) {
-      return NextResponse.json({ error: 'Oturum açmanız gerekiyor.' }, { status: 401 });
-    }
+  const user = await getUserFromRequest(request)
+  if (!user) return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 })
 
-    const transactions = await db.transaction.findMany({
-      where: { userId: user.userId },
-      orderBy: { date: 'desc' },
-    });
-
-    return NextResponse.json(transactions);
-  } catch (error) {
-    console.error('[transactions] GET error:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch transactions' },
-      { status: 500 },
-    );
-  }
+  const events = await createPrismaPortfolioRepositories(db).sourceEvents.listForUser(
+    user.userId,
+    new Date().toISOString().slice(0, 10),
+  )
+  return NextResponse.json(serializeDecimals([
+    ...events.capitalFlows,
+    ...events.trades,
+    ...events.dividends,
+  ].sort((left, right) => (
+    right.marketDate.localeCompare(left.marketDate)
+    || right.sequence - left.sequence
+    || right.id.localeCompare(left.id)
+  ))))
 }
 
-// POST /api/transactions — Add a new transaction
 export async function POST(request: NextRequest) {
+  const user = await getUserFromRequest(request)
+  if (!user) return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 })
+
+  const parsed = linkedInvestmentRequestSchema.safeParse(await request.json().catch(() => null))
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Geçersiz yatırım işlemi.", issues: parsed.error.issues }, { status: 422 })
+  }
+
   try {
-    const user = await getUserFromRequest(request);
-    if (!user) {
-      return NextResponse.json({ error: 'Oturum açmanız gerekiyor.' }, { status: 401 });
-    }
-
-    const body = await request.json();
-    const { type, symbol, date, price, quantity, commission, notes } = body;
-
-    // Validate required fields
-    if (!type || !symbol || !date || price == null || quantity == null) {
-      return NextResponse.json(
-        { error: 'Missing required fields: type, symbol, date, price, quantity' },
-        { status: 400 },
-      );
-    }
-
-    const validTypes = ['BUY', 'SELL', 'DRIP', 'DIVIDEND_CASH'];
-    if (!validTypes.includes(type)) {
-      return NextResponse.json(
-        { error: `Invalid transaction type. Must be one of: ${validTypes.join(', ')}` },
-        { status: 400 },
-      );
-    }
-
-    // Round input values to 6 decimal places to avoid floating-point drift
-    const priceRounded = roundTo(price, 6);
-    const quantityRounded = roundTo(quantity, 6);
-    const commissionValue = roundTo(commission ?? 0, 6);
-
-    // Auto-fetch exchange rate for the transaction date
-    const txDate = new Date(date);
-    const exchangeRateResult = await getExchangeRate(txDate);
-    const exchangeRate = roundTo(exchangeRateResult?.rate ?? 0, 6);
-
-    // Calculate totalUSD based on transaction type — use rounded inputs
-    let totalUSD: number;
-    switch (type) {
-      case 'BUY':
-        totalUSD = roundTo(priceRounded * quantityRounded + commissionValue, 6);
-        break;
-      case 'SELL':
-        totalUSD = roundTo(priceRounded * quantityRounded - commissionValue, 6);
-        break;
-      case 'DRIP':
-        totalUSD = roundTo(priceRounded * quantityRounded, 6);
-        break;
-      case 'DIVIDEND_CASH':
-        // price = total amount, quantity = 1
-        totalUSD = roundTo(priceRounded * quantityRounded, 6);
-        break;
-      default:
-        totalUSD = roundTo(priceRounded * quantityRounded, 6);
-    }
-
-    const totalTRY = roundTo(totalUSD * exchangeRate, 6);
-
-    const transaction = await db.transaction.create({
-      data: {
-        type,
-        symbol: symbol.toUpperCase(),
-        date: txDate,
-        price: priceRounded,
-        quantity: quantityRounded,
-        commission: commissionValue,
-        notes: notes ?? null,
-        exchangeRate,
-        totalUSD,
-        totalTRY,
-        userId: user.userId,
-      },
-    });
-
-    return NextResponse.json(transaction, { status: 201 });
+    const result = await createLinkedInvestment({
+      client: db,
+      userId: user.userId,
+      ...parsed.data,
+      symbol: parsed.data.symbol.toUpperCase(),
+    })
+    return NextResponse.json(serializeDecimals(result), { status: result.created ? 201 : 200 })
   } catch (error) {
-    console.error('[transactions] POST error:', error);
-    return NextResponse.json(
-      { error: 'Failed to create transaction' },
-      { status: 500 },
-    );
+    if (error instanceof IdempotencyConflictError) {
+      return NextResponse.json({ error: error.message }, { status: 409 })
+    }
+    if (error instanceof RangeError) {
+      return NextResponse.json({ error: error.message }, { status: 422 })
+    }
+    console.error("[transactions] POST error:", error)
+    return NextResponse.json({ error: "Yatırım işlemi kaydedilemedi." }, { status: 500 })
   }
 }

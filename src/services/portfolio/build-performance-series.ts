@@ -4,7 +4,7 @@ import { simulatePureBenchmark } from "../../domain/portfolio/benchmark"
 import type { Money } from "../../domain/portfolio/money"
 import { calculateRealPortfolio } from "../../domain/portfolio/portfolio"
 import type { QualityIssue } from "../../domain/portfolio/quality"
-import { calculateTwr } from "../../domain/portfolio/returns"
+import { calculateTwr, type TwrSubperiod } from "../../domain/portfolio/returns"
 import type {
   CapitalFlow,
   DividendEvent,
@@ -70,7 +70,7 @@ function twrFromPoints(
   selector: (point: PerformancePoint) => SeriesValue | undefined,
   capitalFlows: readonly CapitalFlow[],
 ): ReturnMetric {
-  const periods = []
+  const periods: TwrSubperiod[] = []
   for (let index = 1; index < points.length; index += 1) {
     const previous = selector(points[index - 1])
     const current = selector(points[index])

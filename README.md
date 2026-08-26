@@ -4,10 +4,10 @@ ETF yatırımlarınızı benchmark enstrümanlarıyla karşılaştırmalı anali
 
 ## 🚀 Özellikler
 
-- **Gelişmiş Portföy Takibi**: Yatırımlarınızı gerçek zamanlı verilerle izleyin.
-- **Benchmark Karşılaştırma**: Portföy performansınızı popüler benchmarklar (S&P 500, Altın, vb.) ile kıyaslayın.
-- **Çift Para Birimi Desteği**: Hem TRY hem de USD cinsinden analizler yapın.
-- **İşlem Geçmişi**: Tüm alım-satım işlemlerinizi kaydedin ve yönetin.
+- **Kesin Portföy Muhasebesi**: USD katkı, komisyon, FIFO lot, satış, nakit ve DRIP temettülerini sabit ondalık hassasiyetle izleyin.
+- **Saf Benchmark Karşılaştırması**: Aynı dış USD nakit akışlarını alternatif aracın düzeltilmiş kapanışına yatırarak toplam-getiri benchmarkı oluşturun; gerçek portföyün satış ve temettülerini benchmarka kopyalamayın.
+- **Otomatik TRY İstatistikleri**: Kullanıcı yalnızca USD tutarını girer; tarihsel TRY karşılığı olay gününün saklanmış USD/TRY verisinden hesaplanır.
+- **Temettü Mutabakatı**: Ömür boyu ve yıl başından bugüne net, bilinen brüt/stopaj, sembol ve nakit/DRIP kırılımlarını USD ve tarihsel TRY ile görüntüleyin.
 - **Görsel Analiz**: Recharts kullanarak hazırlanan etkileşimli grafiklerle verilerinizi görselleştirin.
 - **Modern Arayüz**: Tailwind CSS ve shadcn/ui ile tasarlanmış, karanlık mod destekli premium kullanıcı deneyimi.
 
@@ -17,15 +17,15 @@ ETF yatırımlarınızı benchmark enstrümanlarıyla karşılaştırmalı anali
 - **UI Bileşenleri**: shadcn/ui, Lucide Icons, Framer Motion
 - **Veri Görselleştirme**: Recharts
 - **Backend**: Next.js API Routes
-- **Veritabanı**: Prisma ORM ile SQLite
-- **Kimlik Doğrulama**: Next Auth
+- **Veritabanı**: Prisma ORM ile PostgreSQL 17
+- **Kimlik Doğrulama**: Argon2id ve sürümlenmiş, güvenli HTTP-only oturum çerezi
 - **Paket Yöneticisi**: npm
 
 ## ⚙️ Kurulum
 
 ### Gereksinimler
 
-- Node.js 22 ve beraberindeki npm yüklü olmalıdır.
+- Node.js 22, npm ve Docker Compose yüklü olmalıdır.
 
 ### Adımlar
 
@@ -40,12 +40,12 @@ ETF yatırımlarınızı benchmark enstrümanlarıyla karşılaştırmalı anali
    npm ci
    ```
 
-3. Çevresel değişkenleri ayarlayın:
-   `.env` dosyasını oluşturun ve gerekli bilgileri girin (örneğin SQLite dosya yolu).
+3. `.env.example` dosyasını `.env` olarak kopyalayın ve yer tutucuların tamamını benzersiz, güçlü değerlerle doldurun.
 
-4. Veritabanını hazırlayın:
+4. PostgreSQL'i başlatın ve sürümlü şemayı uygulayın:
    ```bash
-   npm run db:push
+   docker compose up -d postgres
+   npm run db:migrate:deploy
    ```
 
 5. Uygulamayı başlatın:
@@ -61,7 +61,19 @@ Uygulamayı Docker kullanarak kolayca ayağa kaldırabilirsiniz:
 docker-compose up --build -d
 ```
 
-Uygulama varsayılan olarak `7505` portunda çalışacaktır.
+Uygulama varsayılan olarak yalnızca `127.0.0.1:7505`, PostgreSQL ise yalnızca
+`127.0.0.1:55437` üzerinde yayınlanır. DBeaver ile uzaktan erişim için doğrudan veritabanı
+portunu internete açmak yerine `docs/runbooks/postgres-dbeaver.md` içindeki SSH tünelini kullanın.
+
+## Hesaplama sözleşmesi
+
+- Finansal API istek ve yanıtlarındaki para, fiyat ve adetler JSON number değil ondalık metindir.
+- Normal BUY için dış katkı `fiyat × adet + komisyon` ile tam mutabık olmalı ve katkı ile işlem atomik kaydedilmelidir.
+- DRIP temettüsü gerçek portföyde gelir ve yeni lot oluşturur; dış katkı değildir ve komisyon taşımaz.
+- Saf benchmark yalnızca DEPOSIT/WITHDRAWAL akışlarını izler. Alternatif aracın kendi dağıtımları düzeltilmiş kapanış fiyatına dahildir.
+- Piyasa ve kur gözlemleri PostgreSQL'de saklanır; eksik veri sessizce sıfır veya güncel fiyatla değiştirilmez.
+
+API sözleşmesi: `specs/001-correct-portfolio-benchmark/contracts/portfolio-v2.openapi.yaml`.
 
 ## 📝 Lisans
 

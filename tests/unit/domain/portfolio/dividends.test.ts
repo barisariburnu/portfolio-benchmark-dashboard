@@ -1,3 +1,4 @@
+import Decimal from "decimal.js"
 import { describe, expect, it } from "vitest"
 
 import { summarizeDividends } from "@/domain/portfolio/dividends"
@@ -56,8 +57,8 @@ describe("dividend income summary", () => {
 
     expect(Object.fromEntries(result.bySymbol.map((item) => [item.key, item.netUSD.toFixed(2)]))).toEqual(goldenPortfolio.expected.dividends.bySymbolUSD)
     expect(Object.fromEntries(result.byType.map((item) => [item.key, item.netUSD.toFixed(2)]))).toEqual(goldenPortfolio.expected.dividends.byTypeUSD)
-    expect(result.bySymbol.reduce((sum, item) => sum.plus(item.netUSD), money("0")).toFixed(2)).toBe(result.lifetimeNetUSD.toFixed(2))
-    expect(result.byType.reduce((sum, item) => sum.plus(item.netUSD), money("0")).toFixed(2)).toBe(result.lifetimeNetUSD.toFixed(2))
+    expect(result.bySymbol.reduce((sum, item) => sum.plus(item.netUSD), new Decimal(0)).toFixed(2)).toBe(result.lifetimeNetUSD.toFixed(2))
+    expect(result.byType.reduce((sum, item) => sum.plus(item.netUSD), new Decimal(0)).toFixed(2)).toBe(result.lifetimeNetUSD.toFixed(2))
   })
 
   it("treats a legacy event without gross or withholding as net received", () => {
