@@ -1,0 +1,157 @@
+openapi: 3.1.0
+info:
+  title: Portfolio Analysis API
+  version: 2.0.0
+paths:
+  /api/portfolio:
+    get:
+      summary: Return real portfolio and pure benchmark analysis
+      parameters:
+        - in: query
+          name: asOf
+          schema: { type: string, format: date }
+        - in: query
+          name: force
+          schema: { type: boolean, default: false }
+      responses:
+        '200':
+          description: Reproducible analysis
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortfolioResponse'
+        '401': { description: Authentication required }
+        '422': { description: Required market or FX data unavailable }
+  /api/portfolio/timeseries:
+    get:
+      summary: Return dated real and benchmark values and returns
+      responses:
+        '200':
+          description: Time series with quality metadata
+  /api/capital-flows:
+    post:
+      summary: Create a USD deposit or withdrawal
+      operationId: createCapitalFlow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CapitalFlowRequest'
+      responses:
+        '201': { description: Capital flow created }
+        '401': { description: Authentication required }
+        '409': { description: Idempotency key already used with different input }
+        '422': { description: Validation failed }
+  /api/transactions:
+    post:
+      summary: Atomically create a linked USD deposit and BUY trade
+      operationId: createLinkedInvestment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkedInvestmentRequest'
+      responses:
+        '201': { description: Linked capital flow and trade created }
+        '401': { description: Authentication required }
+        '409': { description: Idempotency key already used with different input }
+        '422': { description: Validation failed; neither event was persisted }
+  /api/dividends:
+    get:
+      summary: Return lifetime and filtered dividend summaries
+      responses:
+        '200': { description: Dividend summary }
+components:
+  schemas:
+    Money:
+      type: string
+      pattern: '^-?[0-9]+(\.[0-9]+)?$'
+    QualityIssue:
+      type: object
+      required: [code, message, requestedDate]
+      properties:
+        code:
+          enum: [STALE, FALLBACK_DATE, MISSING_PRICE, MISSING_FX, UNSUPPORTED_TOTAL_RETURN]
+        message: { type: string }
+        requestedDate: { type: string, format: date }
+        effectiveDate: { type: string, format: date }
+        symbol: { type: string }
+    ReturnMetric:
+      oneOf:
+        - type: object
+          required: [status, value]
+          properties:
+            status: { const: available }
+            value: { type: string }
+        - type: object
+          required: [status, reason]
+          properties:
+            status: { const: unavailable }
+            reason: { type: string }
+    CapitalFlowRequest:
+      type: object
+      additionalProperties: false
+      required: [kind, marketDate, amountUSD, idempotencyKey]
+      properties:
+        kind: { enum: [DEPOSIT, WITHDRAWAL] }
+        marketDate: { type: string, format: date }
+        amountUSD: { $ref: '#/components/schemas/Money' }
+        idempotencyKey: { type: string, minLength: 16, maxLength: 128 }
+        notes: { type: string, maxLength: 1000 }
+    LinkedInvestmentRequest:
+      type: object
+      additionalProperties: false
+      required: [marketDate, contributionUSD, symbol, priceUSD, quantity, commissionUSD, idempotencyKey]
+      properties:
+        marketDate: { type: string, format: date }
+        contributionUSD: { $ref: '#/components/schemas/Money' }
+        symbol: { type: string, minLength: 1, maxLength: 20 }
+        priceUSD: { $ref: '#/components/schemas/Money' }
+        quantity:
+          type: string
+          pattern: '^[0-9]+(\.[0-9]+)?$'
+        commissionUSD: { $ref: '#/components/schemas/Money' }
+        idempotencyKey: { type: string, minLength: 16, maxLength: 128 }
+        notes: { type: string, maxLength: 1000 }
+    PortfolioResponse:
+      type: object
+      required: [asOf, methodVersion, portfolio, benchmarks, dividends, qualityIssues]
+      properties:
+        asOf: { type: string, format: date }
+        methodVersion: { const: pure-alternative-v1 }
+        portfolio:
+          type: object
+          required: [valueUSD, contributedUSD, commissionUSD, cashUSD, simpleReturn, xirr, twr]
+          properties:
+            valueUSD: { $ref: '#/components/schemas/Money' }
+            contributedUSD: { $ref: '#/components/schemas/Money' }
+            contributedTRY: { $ref: '#/components/schemas/Money' }
+            valueTRY: { $ref: '#/components/schemas/Money' }
+            commissionUSD: { $ref: '#/components/schemas/Money' }
+            cashUSD: { $ref: '#/components/schemas/Money' }
+            simpleReturn: { $ref: '#/components/schemas/ReturnMetric' }
+            xirr: { $ref: '#/components/schemas/ReturnMetric' }
+            twr: { $ref: '#/components/schemas/ReturnMetric' }
+        benchmarks:
+          type: array
+          items:
+            type: object
+            required: [symbol, valueUSD, contributedUSD, method, xirr, twr]
+            properties:
+              symbol: { type: string }
+              valueUSD: { $ref: '#/components/schemas/Money' }
+              contributedUSD: { $ref: '#/components/schemas/Money' }
+              method: { const: pure-adjusted-close }
+              xirr: { $ref: '#/components/schemas/ReturnMetric' }
+              twr: { $ref: '#/components/schemas/ReturnMetric' }
+        dividends:
+          type: object
+          required: [lifetimeNetUSD, yearToDateNetUSD]
+          properties:
+            lifetimeNetUSD: { $ref: '#/components/schemas/Money' }
+            yearToDateNetUSD: { $ref: '#/components/schemas/Money' }
+        qualityIssues:
+          type: array
+          items: { $ref: '#/components/schemas/QualityIssue' }

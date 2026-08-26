@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://portfolio.barisariburnu.com.tr/contracts/reconciliation-report.schema.json",
+  "title": "SQLite to PostgreSQL Reconciliation Report",
+  "type": "object",
+  "required": [
+    "runId",
+    "migrationVersion",
+    "sourceSha256",
+    "startedAt",
+    "finishedAt",
+    "status",
+    "checks"
+  ],
+  "properties": {
+    "runId": { "type": "string" },
+    "migrationVersion": { "const": "sqlite-to-postgres-v1" },
+    "sourceSha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "startedAt": { "type": "string", "format": "date-time" },
+    "finishedAt": { "type": "string", "format": "date-time" },
+    "status": { "enum": ["VERIFIED", "FAILED"] },
+    "checks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "source", "target", "tolerance", "passed"],
+        "properties": {
+          "name": {
+            "enum": [
+              "users.count",
+              "settings.count",
+              "transactions.count",
+              "transactions.ownership",
+              "buy.contributedUSD",
+              "commissions.totalUSD",
+              "dividends.count",
+              "dividends.netUSD",
+              "positions.openQuantity",
+              "dashboard.sampleValues"
+            ]
+          },
+          "source": {},
+          "target": {},
+          "tolerance": { "type": "string" },
+          "passed": { "type": "boolean" },
+          "details": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

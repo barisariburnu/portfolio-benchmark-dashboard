@@ -52,3 +52,15 @@ prompt
 server.log
 # Skills directory
 /skills/
+
+# Local audit/design artifacts can contain real portfolio data
+/.artifacts/
+/.superpowers/
+
+# Local isolated worktrees and migration/backup evidence
+/.worktrees/
+/backups/
+/migration-reports/
+
+# Legacy production database stays tracked until verified cutover; ignore prevents re-adding after removal
+/db/portfolio.db
