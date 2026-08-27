@@ -9,6 +9,7 @@
     "start": "./start.sh",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "pretest": "prisma generate",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:unit": "vitest run --project node tests/unit",

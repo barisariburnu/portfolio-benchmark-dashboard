@@ -1,4 +1,5 @@
 #!/bin/sh
+# Keep LF line endings: this script runs in an Alpine/POSIX container.
 set -eu
 
 POSTGRES_HOST_PORT="${POSTGRES_HOST_PORT:-55437}"

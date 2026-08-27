@@ -1,4 +1,5 @@
 #!/bin/bash
+# Keep LF line endings for Linux hosts and containers.
 # Start script for Portfolio Benchmark Dashboard
 # Uses next start for proper static file serving
 
