@@ -74,6 +74,11 @@ const insertSetting = database.prepare(`
 `)
 insertSetting.run("legacy-setting-1", "currency", "USD", createdAt, "legacy-user-1")
 insertSetting.run("legacy-setting-2", "benchmarks", "VTI,QQQ", createdAt, "legacy-user-1")
+insertSetting.run("legacy-setting-3", "benchmark_symbols", " vti, QQQ, ,vti,GC=F ", createdAt, "legacy-user-1")
+insertSetting.run("legacy-setting-4", "benchmark_symbol", "SPY", createdAt, "legacy-user-1")
+insertSetting.run("legacy-setting-5", "benchmark_name_VTI", "Total US Market", createdAt, "legacy-user-1")
+insertSetting.run("legacy-setting-6", "benchmark_name_QQQ", "Nasdaq 100", createdAt, "legacy-user-1")
+insertSetting.run("legacy-setting-7", "benchmark_name_GC=F", "Gold Futures", createdAt, "legacy-user-1")
 
 const insertTransaction = database.prepare(`
   insert into "Transaction" (

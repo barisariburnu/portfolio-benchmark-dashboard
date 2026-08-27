@@ -1,6 +1,15 @@
-import { price } from "../../domain/portfolio/money"
-import type { MarketObservation } from "../../domain/portfolio/types"
-import type { MapYahooHistoricalRowsInput } from "./types"
+import { price, storedFxRate } from "../../domain/portfolio/money"
+import type {
+  FxObservation,
+  MarketDate,
+  MarketObservation,
+} from "../../domain/portfolio/types"
+import type { YahooChartClient } from "./yahoo-client"
+import type {
+  MapYahooHistoricalRowsInput,
+  MarketHistoryProvider,
+  YahooChartResult,
+} from "./types"
 
 function toMarketDate(value: Date | string): string {
   if (value instanceof Date) {
@@ -13,6 +22,75 @@ function toMarketDate(value: Date | string): string {
     throw new TypeError(`Yahoo row contains an invalid date: ${value}`)
   }
   return marketDate
+}
+
+function assertMarketDate(value: MarketDate, label: string): void {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw new TypeError(`${label} must be a YYYY-MM-DD market date`)
+  }
+
+  const parsed = new Date(`${value}T00:00:00.000Z`)
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
+    throw new TypeError(`${label} must be a valid market date`)
+  }
+}
+
+function nextMarketDate(value: MarketDate): MarketDate {
+  const date = new Date(`${value}T00:00:00.000Z`)
+  date.setUTCDate(date.getUTCDate() + 1)
+  return date.toISOString().slice(0, 10)
+}
+
+function normalizeSymbol(value: string): string {
+  const symbol = value.trim().toUpperCase()
+  if (!symbol) throw new TypeError("Symbol is required")
+  return symbol
+}
+
+function assertRequestRange(fromDate: MarketDate, throughDate: MarketDate): void {
+  assertMarketDate(fromDate, "From date")
+  assertMarketDate(throughDate, "Through date")
+  if (fromDate > throughDate) throw new RangeError("Market data range is invalid")
+}
+
+function assertChartIdentity(
+  result: YahooChartResult,
+  expectedSymbol: string,
+  expectedCurrency: string,
+): void {
+  if (result.meta.symbol.trim().toUpperCase() !== expectedSymbol) {
+    throw new TypeError(`Yahoo returned symbol ${result.meta.symbol} for ${expectedSymbol}`)
+  }
+  if (result.meta.currency.trim().toUpperCase() !== expectedCurrency) {
+    throw new TypeError(
+      `Yahoo returned unexpected currency ${result.meta.currency} for ${expectedSymbol}`,
+    )
+  }
+}
+
+function assertUniqueDates(
+  rows: readonly { marketDate: MarketDate }[],
+  label: string,
+): void {
+  const dates = new Set<MarketDate>()
+  for (const row of rows) {
+    if (dates.has(row.marketDate)) {
+      throw new TypeError(`Yahoo returned a duplicate market date for ${label}: ${row.marketDate}`)
+    }
+    dates.add(row.marketDate)
+  }
+}
+
+function assertWithinRange(
+  rows: readonly { marketDate: MarketDate }[],
+  fromDate: MarketDate,
+  throughDate: MarketDate,
+): void {
+  for (const row of rows) {
+    if (row.marketDate < fromDate || row.marketDate > throughDate) {
+      throw new RangeError(`Yahoo returned an observation outside the requested range: ${row.marketDate}`)
+    }
+  }
 }
 
 export function mapYahooHistoricalRows(
@@ -38,4 +116,62 @@ export function mapYahooHistoricalRows(
       freshness: input.freshness ?? "FRESH",
     }]
   })
+}
+
+function chartOptions(fromDate: MarketDate, throughDate: MarketDate) {
+  return {
+    period1: fromDate,
+    period2: nextMarketDate(throughDate),
+    interval: "1d" as const,
+    return: "array" as const,
+  }
+}
+
+export function createYahooMarketHistoryProvider(
+  client: YahooChartClient,
+): MarketHistoryProvider {
+  return {
+    source: "yahoo-finance",
+
+    async marketHistory(input) {
+      assertRequestRange(input.fromDate, input.throughDate)
+      const symbol = normalizeSymbol(input.symbol)
+      const result = await client.chart(symbol, chartOptions(input.fromDate, input.throughDate))
+      assertChartIdentity(result, symbol, "USD")
+
+      const rows = mapYahooHistoricalRows({
+        symbol,
+        fetchedAt: input.fetchedAt,
+        rows: result.quotes.map((quote) => ({
+          date: quote.date,
+          close: quote.close,
+          adjClose: quote.adjclose,
+        })),
+      })
+      assertUniqueDates(rows, symbol)
+      assertWithinRange(rows, input.fromDate, input.throughDate)
+      return rows
+    },
+
+    async fxHistory(input) {
+      assertRequestRange(input.fromDate, input.throughDate)
+      const result = await client.chart("TRY=X", chartOptions(input.fromDate, input.throughDate))
+      assertChartIdentity(result, "TRY=X", "TRY")
+
+      const rows: FxObservation[] = result.quotes.flatMap((quote) => {
+        if (quote.close === null) return []
+        return [{
+          pair: input.pair,
+          marketDate: toMarketDate(quote.date),
+          rate: storedFxRate(quote.close),
+          source: "yahoo-finance",
+          fetchedAt: input.fetchedAt,
+          freshness: "FRESH",
+        }]
+      })
+      assertUniqueDates(rows, input.pair)
+      assertWithinRange(rows, input.fromDate, input.throughDate)
+      return rows
+    },
+  }
 }

@@ -1,6 +1,10 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 
-import { mapYahooHistoricalRows } from "@/lib/market-data/yahoo-provider"
+import {
+  createYahooMarketHistoryProvider,
+  mapYahooHistoricalRows,
+} from "@/lib/market-data/yahoo-provider"
+import { yahooChartFixture } from "../../../fixtures/yahoo-chart"
 
 describe("Yahoo historical observation mapping", () => {
   it("keeps raw close and adjusted close as distinct decimal values", () => {
@@ -42,5 +46,115 @@ describe("Yahoo historical observation mapping", () => {
       fetchedAt: "2026-08-26T10:00:00.000Z",
       rows: [{ date: "2025-01-02", close: 0, adjClose: 10 }],
     })).toThrow(/positive/i)
+  })
+})
+
+describe("Yahoo daily history provider", () => {
+  it("maps raw and adjusted closes and sends an exclusive period end", async () => {
+    const chart = vi.fn().mockResolvedValue(yahooChartFixture())
+    const provider = createYahooMarketHistoryProvider({ chart })
+
+    const rows = await provider.marketHistory({
+      symbol: " bali ",
+      fromDate: "2026-08-01",
+      throughDate: "2026-08-27",
+      fetchedAt: "2026-08-27T07:00:00.000Z",
+    })
+
+    expect(chart).toHaveBeenCalledWith("BALI", {
+      period1: "2026-08-01",
+      period2: "2026-08-28",
+      interval: "1d",
+      return: "array",
+    })
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({
+      symbol: "BALI",
+      marketDate: "2026-08-26",
+      source: "yahoo-finance",
+      freshness: "FRESH",
+      fetchedAt: "2026-08-27T07:00:00.000Z",
+    })
+    expect(rows[0].closeUSD?.toString()).toBe("34.71")
+    expect(rows[0].adjustedCloseUSD?.toString()).toBe("34.25")
+  })
+
+  it("maps TRY=X close to a dated USDTRY rate", async () => {
+    const chart = vi.fn().mockResolvedValue(yahooChartFixture({
+      symbol: "TRY=X",
+      currency: "TRY",
+      quotes: [{
+        date: new Date("2026-08-27T06:01:01.000Z"),
+        high: 48.14,
+        low: 48.03,
+        open: 48.09,
+        close: 48.1301,
+        adjclose: 48.1301,
+        volume: 0,
+      }],
+    }))
+    const provider = createYahooMarketHistoryProvider({ chart })
+
+    const rows = await provider.fxHistory({
+      pair: "USDTRY",
+      fromDate: "2026-08-01",
+      throughDate: "2026-08-27",
+      fetchedAt: "2026-08-27T07:00:00.000Z",
+    })
+
+    expect(chart).toHaveBeenCalledWith("TRY=X", {
+      period1: "2026-08-01",
+      period2: "2026-08-28",
+      interval: "1d",
+      return: "array",
+    })
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({
+      pair: "USDTRY",
+      marketDate: "2026-08-27",
+      source: "yahoo-finance",
+      freshness: "FRESH",
+    })
+    expect(rows[0].rate.toString()).toBe("48.1301")
+  })
+
+  it("rejects unexpected currencies before observations can be persisted", async () => {
+    const provider = createYahooMarketHistoryProvider({
+      chart: vi.fn().mockResolvedValue(yahooChartFixture({ currency: "EUR" })),
+    })
+
+    await expect(provider.marketHistory({
+      symbol: "BALI",
+      fromDate: "2026-08-01",
+      throughDate: "2026-08-27",
+      fetchedAt: "2026-08-27T07:00:00.000Z",
+    })).rejects.toThrow(/currency/i)
+  })
+
+  it("rejects duplicate market dates instead of choosing one silently", async () => {
+    const quote = yahooChartFixture().quotes[0]
+    const provider = createYahooMarketHistoryProvider({
+      chart: vi.fn().mockResolvedValue(yahooChartFixture({ quotes: [quote, { ...quote }] })),
+    })
+
+    await expect(provider.marketHistory({
+      symbol: "BALI",
+      fromDate: "2026-08-01",
+      throughDate: "2026-08-27",
+      fetchedAt: "2026-08-27T07:00:00.000Z",
+    })).rejects.toThrow(/duplicate/i)
+  })
+
+  it("rejects invalid bounds before calling the provider", async () => {
+    const chart = vi.fn()
+    const provider = createYahooMarketHistoryProvider({ chart })
+
+    await expect(provider.marketHistory({
+      symbol: "BALI",
+      fromDate: "2026-08-28",
+      throughDate: "2026-08-27",
+      fetchedAt: "2026-08-27T07:00:00.000Z",
+    })).rejects.toThrow(/range/i)
+    expect(chart).not.toHaveBeenCalled()
   })
 })

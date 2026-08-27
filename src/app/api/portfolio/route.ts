@@ -4,6 +4,11 @@ import { serializeDecimals } from "@/domain/portfolio/money"
 import type { MarketDate } from "@/domain/portfolio/types"
 import { getUserFromRequest } from "@/lib/auth"
 import { db } from "@/lib/db"
+import { ensureObservations } from "@/services/market-data/ensure-observations"
+import {
+  marketHistoryProvider,
+  observationRefreshStore,
+} from "@/services/market-data/runtime"
 import { buildPortfolioAnalysis } from "@/services/portfolio/build-portfolio-analysis"
 import { createPrismaPortfolioRepositories } from "@/services/portfolio/prisma-repositories"
 
@@ -30,6 +35,13 @@ export async function GET(request: NextRequest) {
       userId: user.userId,
       asOf,
       repositories: createPrismaPortfolioRepositories(db),
+      hydrateObservations: ({ symbols, fromDate, asOf: hydrationAsOf }) => ensureObservations({
+        provider: marketHistoryProvider,
+        store: observationRefreshStore,
+        symbols,
+        fromDate,
+        asOf: hydrationAsOf,
+      }),
     })
     return NextResponse.json(serializeDecimals(result))
   } catch (error) {

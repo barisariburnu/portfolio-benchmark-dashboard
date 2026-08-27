@@ -21,6 +21,11 @@ export interface BuildPortfolioAnalysisInput {
   userId: string
   asOf: MarketDate
   repositories: PortfolioRepositories
+  hydrateObservations?: (input: {
+    symbols: readonly string[]
+    fromDate: MarketDate
+    asOf: MarketDate
+  }) => Promise<unknown>
 }
 
 function normalizeSourceEvents(events: PortfolioSourceEvents, userId: string): PortfolioSourceEvents {
@@ -95,6 +100,12 @@ export async function buildPortfolioAnalysis(
     ...events.dividends.map((dividend) => dividend.symbol),
     ...benchmarkDefinitions.map((definition) => definition.symbol.trim().toUpperCase()),
   ])].sort()
+
+  await input.hydrateObservations?.({
+    symbols,
+    fromDate,
+    asOf: input.asOf,
+  })
 
   const [marketObservationGroups, fxObservations] = await Promise.all([
     Promise.all(symbols.map((symbol) => (

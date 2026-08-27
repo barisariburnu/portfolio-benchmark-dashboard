@@ -4,6 +4,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const mocks = vi.hoisted(() => ({
   getUser: vi.fn(),
   build: vi.fn(),
+  ensure: vi.fn(),
+  yahooClient: { kind: "yahoo-client" },
+  historyProvider: { source: "yahoo-finance" },
+  refreshStore: { kind: "refresh-store" },
   repositories: { sourceEvents: {}, marketData: {}, benchmarks: {} },
 }))
 
@@ -15,14 +19,29 @@ vi.mock("@/services/portfolio/prisma-repositories", () => ({
 vi.mock("@/services/portfolio/build-portfolio-analysis", () => ({
   buildPortfolioAnalysis: mocks.build,
 }))
+vi.mock("@/lib/market-data/yahoo-client", () => ({
+  createYahooClient: () => mocks.yahooClient,
+}))
+vi.mock("@/lib/market-data/yahoo-provider", () => ({
+  createYahooMarketHistoryProvider: () => mocks.historyProvider,
+}))
+vi.mock("@/services/market-data/prisma-observation-refresh-store", () => ({
+  createPrismaObservationRefreshStore: () => mocks.refreshStore,
+}))
+vi.mock("@/services/market-data/ensure-observations", () => ({
+  ensureObservations: mocks.ensure,
+}))
 
 import { GET } from "@/app/api/portfolio/route"
 import { money } from "@/domain/portfolio/money"
+import { goldenPortfolio } from "../fixtures/golden-portfolio"
+import { createGoldenRepositories } from "../helpers/golden-repositories"
 
 describe("GET /api/portfolio", () => {
   beforeEach(() => {
     mocks.getUser.mockReset()
     mocks.build.mockReset()
+    mocks.ensure.mockReset()
   })
 
   it("requires an authenticated database-backed session", async () => {
@@ -51,10 +70,72 @@ describe("GET /api/portfolio", () => {
       benchmarks: [{ symbol: "VTI", valueUSD: "1200.123456" }],
       dividends: { lifetimeNetUSD: "42.5" },
     })
-    expect(mocks.build).toHaveBeenCalledWith({
+    expect(mocks.build).toHaveBeenCalledWith(expect.objectContaining({
       userId: "user-1",
       asOf: "2025-12-31",
       repositories: mocks.repositories,
+      hydrateObservations: expect.any(Function),
+    }))
+  })
+
+  it("hydrates discovered symbols before reading fully attributed observations", async () => {
+    mocks.getUser.mockResolvedValue({ userId: goldenPortfolio.userId, username: "owner" })
+    mocks.ensure.mockResolvedValue({
+      refreshedSymbols: [],
+      skippedSymbols: ["AAPL", "MSFT", "VTI"],
+      fxStatus: "skipped",
+      failures: [],
+    })
+    const repositories = createGoldenRepositories()
+    const originalMarket = repositories.marketData.listMarketObservations
+    const originalFx = repositories.marketData.listFxObservations
+    repositories.marketData.listMarketObservations = async (...args) => {
+      expect(mocks.ensure).toHaveBeenCalledOnce()
+      const rows = await originalMarket(...args)
+      for (const row of rows) {
+        expect(row).toEqual(expect.objectContaining({
+          symbol: expect.any(String),
+          marketDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+          source: expect.any(String),
+          fetchedAt: expect.any(String),
+          freshness: expect.stringMatching(/^(FRESH|STALE)$/),
+        }))
+      }
+      return rows
+    }
+    repositories.marketData.listFxObservations = async (...args) => {
+      expect(mocks.ensure).toHaveBeenCalledOnce()
+      const rows = await originalFx(...args)
+      for (const row of rows) {
+        expect(row).toEqual(expect.objectContaining({
+          pair: "USDTRY",
+          marketDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+          source: expect.any(String),
+          fetchedAt: expect.any(String),
+          freshness: expect.stringMatching(/^(FRESH|STALE)$/),
+        }))
+      }
+      return rows
+    }
+    mocks.repositories.sourceEvents = repositories.sourceEvents
+    mocks.repositories.marketData = repositories.marketData
+    mocks.repositories.benchmarks = repositories.benchmarks
+    const actual = await vi.importActual<typeof import("@/services/portfolio/build-portfolio-analysis")>(
+      "@/services/portfolio/build-portfolio-analysis",
+    )
+    mocks.build.mockImplementation(actual.buildPortfolioAnalysis)
+
+    const response = await GET(new NextRequest(
+      `https://portfolio.example/api/portfolio?asOf=${goldenPortfolio.asOf}`,
+    ))
+
+    expect(response.status).toBe(200)
+    expect(mocks.ensure).toHaveBeenCalledWith({
+      provider: mocks.historyProvider,
+      store: mocks.refreshStore,
+      symbols: ["AAPL", "MSFT", "VTI"],
+      fromDate: "2024-01-02",
+      asOf: goldenPortfolio.asOf,
     })
   })
 

@@ -15,11 +15,13 @@ export async function GET(request: NextRequest) {
 
     if (dateParam) {
       // Historical rate
-      const date = new Date(dateParam);
-      if (isNaN(date.getTime())) {
+      const date = new Date(`${dateParam}T00:00:00.000Z`);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateParam)
+        || Number.isNaN(date.getTime())
+        || date.toISOString().slice(0, 10) !== dateParam) {
         return NextResponse.json(
-          { error: 'Invalid date format. Use YYYY-MM-DD' },
-          { status: 400 },
+          { error: 'date geçerli bir YYYY-MM-DD tarihi olmalıdır.' },
+          { status: 422 },
         );
       }
       result = await getExchangeRate(date);
@@ -28,7 +30,10 @@ export async function GET(request: NextRequest) {
       result = await getExchangeRate();
     }
 
-    if (!result) {
+    if (!result
+      || !result.source
+      || !result.fetchedAt
+      || !['FRESH', 'STALE'].includes(result.freshness)) {
       return NextResponse.json(
         { error: 'Failed to fetch exchange rate' },
         { status: 502 },

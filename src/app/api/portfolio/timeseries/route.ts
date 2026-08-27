@@ -4,6 +4,11 @@ import { serializeDecimals } from "@/domain/portfolio/money"
 import { getUserFromRequest } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { marketDateSchema } from "@/app/api/source-event-schemas"
+import { ensureObservations } from "@/services/market-data/ensure-observations"
+import {
+  marketHistoryProvider,
+  observationRefreshStore,
+} from "@/services/market-data/runtime"
 import { buildPerformanceSeries } from "@/services/portfolio/build-performance-series"
 import { createPrismaPortfolioRepositories } from "@/services/portfolio/prisma-repositories"
 
@@ -36,7 +41,14 @@ export async function GET(request: NextRequest) {
       ...events.trades.map((event) => event.symbol),
       ...events.dividends.map((event) => event.symbol),
       ...definitions.map((definition) => definition.symbol),
-    ])].sort()
+    ].map((symbol) => symbol.trim().toUpperCase()).filter(Boolean))].sort()
+    await ensureObservations({
+      provider: marketHistoryProvider,
+      store: observationRefreshStore,
+      symbols,
+      fromDate,
+      asOf: parsedAsOf.data,
+    })
     const [observationGroups, fxObservations] = await Promise.all([
       Promise.all(symbols.map((symbol) => repositories.marketData.listMarketObservations(
         symbol, fromDate, parsedAsOf.data,

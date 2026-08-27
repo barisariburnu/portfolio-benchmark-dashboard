@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getHistoricalPrices, getCurrentPrice, setForceRefresh } from '@/lib/yahoo-finance';
+import { getHistoricalPrices, getCurrentPrice } from '@/lib/yahoo-finance';
 import { getUserFromRequest } from '@/lib/auth';
 
 // GET /api/prices?symbols=VOO,QQQ — Get current prices
@@ -19,49 +19,42 @@ export async function GET(request: NextRequest) {
 
     // Historical price lookup for a single symbol on a specific date
     if (singleSymbol && dateParam) {
-      const targetDate = new Date(dateParam);
+      const targetDate = new Date(`${dateParam}T00:00:00.000Z`);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateParam)
+        || Number.isNaN(targetDate.getTime())
+        || targetDate.toISOString().slice(0, 10) !== dateParam) {
+        return NextResponse.json(
+          { error: 'date geçerli bir YYYY-MM-DD tarihi olmalıdır.' },
+          { status: 422 },
+        );
+      }
 
       try {
         const startDate = new Date(targetDate);
-        startDate.setDate(startDate.getDate() - 7);
+        startDate.setUTCDate(startDate.getUTCDate());
         const endDate = new Date(targetDate);
-        endDate.setDate(endDate.getDate() + 3);
+        endDate.setUTCDate(endDate.getUTCDate() + 10);
 
         const histPrices = await getHistoricalPrices(singleSymbol.toUpperCase(), startDate, endDate);
 
         if (histPrices.length > 0) {
-          // Find closest date to the target
-          const targetTime = targetDate.getTime();
-          const closest = histPrices.reduce((prev, curr) => {
-            const prevDiff = Math.abs(new Date(prev.date).getTime() - targetTime);
-            const currDiff = Math.abs(new Date(curr.date).getTime() - targetTime);
-            return currDiff < prevDiff ? curr : prev;
-          });
+          const closest = histPrices.slice().sort((left, right) => left.date.localeCompare(right.date))[0];
 
           return NextResponse.json({
             symbol: singleSymbol.toUpperCase(),
             price: closest.close,
             date: closest.date,
-            source: 'historical',
+            source: closest.source,
+            fetchedAt: closest.fetchedAt,
+            freshness: closest.freshness,
           });
         }
       } catch {
-        // Historical fetch failed, try current price
-      }
-
-      // Fallback to current price
-      const currentPrice = await getCurrentPrice(singleSymbol.toUpperCase());
-      if (currentPrice !== null) {
-        return NextResponse.json({
-          symbol: singleSymbol.toUpperCase(),
-          price: currentPrice,
-          date: dateParam,
-          source: 'current_fallback',
-        });
+        // The strict endpoint returns unavailable below; it never substitutes today's quote.
       }
 
       return NextResponse.json(
-        { error: `${singleSymbol} icin fiyat bulunamadi.` },
+        { error: `${singleSymbol.toUpperCase()} için izin verilen tarih aralığında fiyat bulunamadı.` },
         { status: 404 },
       );
     }
