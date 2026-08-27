@@ -135,6 +135,36 @@ describe("Yahoo daily history provider", () => {
     expect(rows[0].rate.toString()).toBe("48.1301")
   })
 
+  it("maps FX daily bars in the exchange timezone instead of the UTC calendar day", async () => {
+    const fixture = yahooChartFixture({
+      symbol: "TRY=X",
+      currency: "TRY",
+      quotes: [{
+        date: new Date("2025-08-25T23:00:00.000Z"),
+        high: 41.2,
+        low: 41,
+        open: 41.1,
+        close: 41.15,
+        adjclose: 41.15,
+        volume: 0,
+      }],
+    })
+    fixture.meta.exchangeTimezoneName = "Europe/London"
+    const provider = createYahooMarketHistoryProvider({
+      chart: vi.fn().mockResolvedValue(fixture),
+    })
+
+    const rows = await provider.fxHistory({
+      pair: "USDTRY",
+      fromDate: "2025-08-26",
+      throughDate: "2025-08-26",
+      fetchedAt: "2026-08-27T12:00:00.000Z",
+    })
+
+    expect(rows).toHaveLength(1)
+    expect(rows[0].marketDate).toBe("2025-08-26")
+  })
+
   it("rejects unexpected currencies before observations can be persisted", async () => {
     const provider = createYahooMarketHistoryProvider({
       chart: vi.fn().mockResolvedValue(yahooChartFixture({ currency: "EUR" })),

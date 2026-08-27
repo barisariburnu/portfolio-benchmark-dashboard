@@ -135,8 +135,8 @@ owner-visible acceptance.
 - [x] T037 [P] Update production cutover and rollback steps for benchmark backfill and observation hydration in `docs/runbooks/production-cutover.md`
 - [x] T038 Run `speckit-analyze` and resolve all critical cross-artifact inconsistencies in `specs/004-market-data-hydration/spec.md`, `plan.md`, and `tasks.md`
 - [x] T039 Run fresh `npm test`, `npm run lint`, `npm run typecheck`, and `npm run build`, recording exact commands and outcomes in `specs/004-market-data-hydration/quickstart.md`
-- [ ] T040 Create and checksum a new pre-change PostgreSQL dump, preserve current image/commit/SQLite evidence, and record rollback inputs in `docs/runbooks/production-cutover.md`
-- [ ] T041 Deploy the versioned migration and application image, then verify container health, private app binding, loopback-only `127.0.0.1:55437`, and refused non-loopback DB access with `scripts/network-smoke.sh`
+- [x] T040 Create and checksum a new pre-change PostgreSQL dump, preserve current image/commit/SQLite evidence, and record rollback inputs in `docs/runbooks/production-cutover.md`
+- [x] T041 Deploy the versioned migration and application image, then verify container health, private app binding, loopback-only `127.0.0.1:55437`, and refused non-loopback DB access with `scripts/network-smoke.sh`
 - [ ] T042 Perform authenticated production hydration and verify 200 responses, BALI/SPYI plus 11 benchmark coverage, USD/TRY coverage, benchmark order, dividends, and byte-equivalent same-day repeat output against `specs/004-market-data-hydration/quickstart.md`
 - [ ] T043 Run production backup/restore smoke and compare ownership, source-event, benchmark, market-observation, FX-observation, and dividend fingerprints using `scripts/db-backup.sh` and `scripts/db-restore-smoke.sh`
 - [ ] T044 Complete desktop and mobile visual acceptance for KPI, holdings, total dividends, benchmark table, performance chart, and quality states, recording any finding in `specs/004-market-data-hydration/quickstart.md`

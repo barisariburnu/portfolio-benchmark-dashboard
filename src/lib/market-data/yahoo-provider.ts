@@ -24,6 +24,24 @@ function toMarketDate(value: Date | string): string {
   return marketDate
 }
 
+function toMarketDateInTimeZone(value: Date | string, timeZone: string): MarketDate {
+  const date = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(date.getTime())) throw new TypeError("Yahoo row contains an invalid date")
+
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date)
+  const component = (type: "year" | "month" | "day") => (
+    parts.find((part) => part.type === type)?.value
+  )
+  const marketDate = `${component("year")}-${component("month")}-${component("day")}`
+  assertMarketDate(marketDate, "Yahoo market date")
+  return marketDate
+}
+
 function assertMarketDate(value: MarketDate, label: string): void {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     throw new TypeError(`${label} must be a YYYY-MM-DD market date`)
@@ -162,7 +180,10 @@ export function createYahooMarketHistoryProvider(
         if (quote.close === null) return []
         return [{
           pair: input.pair,
-          marketDate: toMarketDate(quote.date),
+          marketDate: toMarketDateInTimeZone(
+            quote.date,
+            result.meta.exchangeTimezoneName,
+          ),
           rate: storedFxRate(quote.close),
           source: "yahoo-finance",
           fetchedAt: input.fetchedAt,

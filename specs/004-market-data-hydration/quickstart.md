@@ -130,3 +130,16 @@ pre-change dump, current dump, and previous image must not be retired during thi
 - Fresh full gates: `npm test` PASS — 54 files passed, 1 skipped; 209 tests passed, 11 skipped.
   `npm run lint`, `npm run typecheck`, `npm run build`, and `git diff --check` also passed; the
   three previously recorded Next navigation warnings remain unchanged.
+
+### 2026-08-27 — Production hydration diagnosis
+
+- The first production image and benchmark migration deployed successfully; container health and
+  the network smoke passed, and exactly 11 benchmark definitions were restored.
+- The authenticated portfolio read exposed a provider-boundary defect: Yahoo labels `TRY=X` daily
+  bars in `Europe/London`, so a 26 August bar can carry a `25 August 23:00Z` timestamp. UTC date
+  slicing rejected the complete FX response as outside the requested range.
+- Added a regression using the observed timestamp and mapped FX rows with Yahoo's declared
+  `exchangeTimezoneName`. The test failed before the fix and passed afterward.
+- Fresh gates after the fix: `npm test` PASS — 54 files passed, 1 skipped; 210 tests passed,
+  11 skipped. `npm run lint`, `npm run typecheck`, and `npm run build` also passed with only the
+  three already recorded Next navigation warnings.
