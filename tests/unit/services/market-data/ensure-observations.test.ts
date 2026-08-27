@@ -124,10 +124,14 @@ describe("ensureObservations", () => {
     const currentStore = new InMemoryObservationRefreshStore()
     currentStore.marketStates.set("BALI|yahoo-finance", {
       rowCount: 620,
+      firstMarketDate: "2024-01-02",
+      lastMarketDate: "2026-08-26",
       lastFetchedAt: "2026-08-27T00:01:00.000Z",
     })
     currentStore.fxStates.set("USDTRY|yahoo-finance", {
       rowCount: 670,
+      firstMarketDate: "2024-01-02",
+      lastMarketDate: "2026-08-27",
       lastFetchedAt: "2026-08-27T00:01:00.000Z",
     })
     const currentProvider = provider()
@@ -166,6 +170,28 @@ describe("ensureObservations", () => {
 
     expect(historicalProvider.marketHistory).not.toHaveBeenCalled()
     expect(historicalProvider.fxHistory).not.toHaveBeenCalled()
+  })
+
+  it("does not mistake a same-day short lookup for full portfolio coverage", async () => {
+    const store = new InMemoryObservationRefreshStore()
+    store.marketStates.set("BALI|yahoo-finance", {
+      rowCount: 7,
+      firstMarketDate: "2026-08-17",
+      lastMarketDate: "2026-08-26",
+      lastFetchedAt: "2026-08-27T00:01:00.000Z",
+    })
+    store.fxStates.set("USDTRY|yahoo-finance", {
+      rowCount: 8,
+      firstMarketDate: "2026-08-17",
+      lastMarketDate: "2026-08-27",
+      lastFetchedAt: "2026-08-27T00:01:00.000Z",
+    })
+    const source = provider()
+
+    await request({ provider: source, store })
+
+    expect(source.marketHistory).toHaveBeenCalledOnce()
+    expect(source.fxHistory).toHaveBeenCalledOnce()
   })
 
   it("refreshes retained historical coverage when a range boundary exceeds the date rule", async () => {

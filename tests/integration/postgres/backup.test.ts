@@ -149,6 +149,9 @@ describe.sequential("PostgreSQL backup and restore operations", () => {
       expect(restoreScript).toMatch(/count\(\*\).*"BenchmarkDefinition"/)
       expect(restoreScript).toMatch(/count\(\*\).*"MarketObservation"/)
       expect(restoreScript).toMatch(/count\(\*\).*"FxObservation"/)
+      expect(restoreScript).toMatch(/benchmark_digest/)
+      expect(restoreScript).toMatch(/market_observation_digest/)
+      expect(restoreScript).toMatch(/fx_observation_digest/)
 
       const restoredUrl = new URL(databaseUrl)
       restoredUrl.pathname = `/${databaseName}`

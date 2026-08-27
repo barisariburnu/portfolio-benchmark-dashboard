@@ -75,7 +75,10 @@ function needsRefresh(
   throughDate: MarketDate,
 ): boolean {
   if (state.rowCount === 0) return true
-  if (isCurrentValuation) return !wasFetchedOn(state.lastFetchedAt, today)
+  if (isCurrentValuation) {
+    return !wasFetchedOn(state.lastFetchedAt, today)
+      || !hasBoundaryCoverage(state, fromDate, throughDate)
+  }
   return !hasBoundaryCoverage(state, fromDate, throughDate)
 }
 

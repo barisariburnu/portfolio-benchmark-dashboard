@@ -147,7 +147,7 @@ export function createYahooMarketHistoryProvider(
           close: quote.close,
           adjClose: quote.adjclose,
         })),
-      })
+      }).filter((row) => row.closeUSD !== undefined && row.adjustedCloseUSD !== undefined)
       assertUniqueDates(rows, symbol)
       assertWithinRange(rows, input.fromDate, input.throughDate)
       return rows

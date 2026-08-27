@@ -58,6 +58,11 @@ function optionalDecimal(value: { toFixed(): string } | undefined): Prisma.Sql {
 }
 
 function marketUpsert(rows: readonly MarketObservation[]): Prisma.Sql {
+  for (const row of rows) {
+    if (row.closeUSD === undefined || row.adjustedCloseUSD === undefined) {
+      throw new TypeError("Refresh observations require raw and adjusted closes")
+    }
+  }
   const values = rows.map((row) => Prisma.sql`(
     ${randomUUID()},
     ${normalizedSymbol(row.symbol)},

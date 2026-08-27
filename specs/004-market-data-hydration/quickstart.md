@@ -116,3 +116,17 @@ pre-change dump, current dump, and previous image must not be retired during thi
   registration disabled: PASS — Next 16.3.3 compiled, generated 19 static pages, and prepared the
   standalone output.
 - `git diff --check`: PASS. Git emitted only the configured Windows LF-to-CRLF notices.
+
+### 2026-08-27 — Code-review remediation
+
+- Same-day refresh decisions now require requested first/last boundary coverage; a prior short
+  price or FX lookup cannot suppress the later full portfolio hydration.
+- Yahoo refreshes publish only rows containing both raw and adjusted closes, and the PostgreSQL
+  refresh store rejects partial rows before any value or retrieval metadata can be relabelled.
+- Backup/restore reconciliation now fingerprints benchmark definitions and complete market/FX
+  observation content in addition to row counts.
+- Focused regression suites: PASS — 25 tests across provider, refresh policy, PostgreSQL refresh,
+  and backup/restore coverage.
+- Fresh full gates: `npm test` PASS — 54 files passed, 1 skipped; 209 tests passed, 11 skipped.
+  `npm run lint`, `npm run typecheck`, `npm run build`, and `git diff --check` also passed; the
+  three previously recorded Next navigation warnings remain unchanged.

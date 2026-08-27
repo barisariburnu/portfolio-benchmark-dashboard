@@ -79,6 +79,23 @@ describe("Yahoo daily history provider", () => {
     expect(rows[0].adjustedCloseUSD?.toString()).toBe("34.25")
   })
 
+  it("does not publish partial rows with shared retrieval metadata", async () => {
+    const provider = createYahooMarketHistoryProvider({
+      chart: vi.fn().mockResolvedValue(yahooChartFixture({
+        quotes: [{ ...yahooChartFixture().quotes[0], adjclose: null }],
+      })),
+    })
+
+    const rows = await provider.marketHistory({
+      symbol: "BALI",
+      fromDate: "2026-08-01",
+      throughDate: "2026-08-27",
+      fetchedAt: "2026-08-27T07:00:00.000Z",
+    })
+
+    expect(rows).toEqual([])
+  })
+
   it("maps TRY=X close to a dated USDTRY rate", async () => {
     const chart = vi.fn().mockResolvedValue(yahooChartFixture({
       symbol: "TRY=X",

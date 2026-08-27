@@ -105,6 +105,31 @@ counts as (
       from "DividendEvent" where kind = 'DRIP'
     ) events group by "userId", symbol
   ) positions
+), benchmark_fingerprint as (
+  select md5(coalesce(string_agg(
+    id || chr(31) || "userId" || chr(31) || symbol || chr(31) || "displayName"
+      || chr(31) || "sortOrder"::text || chr(31) || "methodologyVersion",
+    chr(30) order by "userId", "sortOrder", symbol, id
+  ), '')) as benchmark_digest
+  from "BenchmarkDefinition"
+), market_observation_fingerprint as (
+  select md5(coalesce(string_agg(
+    id || chr(31) || symbol || chr(31) || "marketDate"::text || chr(31) || source
+      || chr(31) || coalesce("closeUSD"::text, '<NULL>')
+      || chr(31) || coalesce("adjustedCloseUSD"::text, '<NULL>')
+      || chr(31) || freshness::text
+      || chr(31) || extract(epoch from "fetchedAt")::text,
+    chr(30) order by symbol, "marketDate", source, id
+  ), '')) as market_observation_digest
+  from "MarketObservation"
+), fx_observation_fingerprint as (
+  select md5(coalesce(string_agg(
+    id || chr(31) || pair || chr(31) || "marketDate"::text || chr(31) || source
+      || chr(31) || rate::text || chr(31) || freshness::text
+      || chr(31) || extract(epoch from "fetchedAt")::text,
+    chr(30) order by pair, "marketDate", source, id
+  ), '')) as fx_observation_digest
+  from "FxObservation"
 ), orphans as (
   select
     (select count(*) from "Setting" s where not exists (select 1 from "User" u where u.id = s."userId"))
@@ -113,8 +138,13 @@ counts as (
     + (select count(*) from "DividendEvent" d where not exists (select 1 from "User" u where u.id = d."userId"))
     + (select count(*) from "BenchmarkDefinition" b where not exists (select 1 from "User" u where u.id = b."userId")) as count
 )
-select concat_ws('|', counts.*, totals.*, open_quantities.digest, orphans.count)
-from counts, totals, open_quantities, orphans
+select concat_ws('|', counts.*, totals.*, open_quantities.digest,
+  benchmark_fingerprint.benchmark_digest,
+  market_observation_fingerprint.market_observation_digest,
+  fx_observation_fingerprint.fx_observation_digest,
+  orphans.count)
+from counts, totals, open_quantities, benchmark_fingerprint,
+  market_observation_fingerprint, fx_observation_fingerprint, orphans
 SQL
 )"
 
