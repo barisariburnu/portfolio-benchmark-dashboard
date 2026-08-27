@@ -9,7 +9,7 @@ interface ComposePort {
   target?: number
 }
 
-function composeConfig() {
+function composeConfig(overrides: Record<string, string> = {}) {
   const output = execFileSync("docker", ["compose", "config", "--format", "json"], {
     cwd: resolve("."),
     encoding: "utf8",
@@ -23,6 +23,7 @@ function composeConfig() {
       DATABASE_URL: "postgresql://portfolio_app:compose-test-app-password@postgres:5432/portfolio?schema=public",
       JWT_SECRET: "compose-test-jwt-secret-is-at-least-32-bytes",
       APP_PUBLIC_ORIGIN: "https://portfolio.example",
+      ...overrides,
     },
   })
   return JSON.parse(output)
@@ -37,6 +38,13 @@ describe("production Compose security contract", () => {
     expect(postgresPort).toMatchObject({ host_ip: "127.0.0.1", published: "55437", target: 5432 })
     expect(appPort).toMatchObject({ host_ip: "127.0.0.1", published: "7505", target: 7505 })
     expect(postgresPort.published).not.toBe(appPort.published)
+  })
+
+  it("allows the app bind address to match a private tunnel origin without changing the database bind", () => {
+    const config = composeConfig({ APP_HOST_BIND_IP: "10.5.5.26" })
+
+    expect(config.services.app.ports[0].host_ip).toBe("10.5.5.26")
+    expect(config.services.postgres.ports[0].host_ip).toBe("127.0.0.1")
   })
 
   it("uses PostgreSQL persistence, health ordering, and isolated named networks", () => {

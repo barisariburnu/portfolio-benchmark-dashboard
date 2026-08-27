@@ -3,6 +3,7 @@
 set -eu
 
 POSTGRES_HOST_PORT="${POSTGRES_HOST_PORT:-55437}"
+APP_HOST_BIND_IP="${APP_HOST_BIND_IP:-127.0.0.1}"
 APP_HOST_PORT="${APP_HOST_PORT:-7505}"
 
 command -v nc >/dev/null 2>&1 || {
@@ -15,8 +16,8 @@ if ! nc -z -w 3 127.0.0.1 "$POSTGRES_HOST_PORT"; then
   exit 1
 fi
 
-if ! nc -z -w 3 127.0.0.1 "$APP_HOST_PORT"; then
-  echo "local application port 127.0.0.1:$APP_HOST_PORT is not reachable" >&2
+if ! nc -z -w 3 "$APP_HOST_BIND_IP" "$APP_HOST_PORT"; then
+  echo "application port $APP_HOST_BIND_IP:$APP_HOST_PORT is not reachable" >&2
   exit 1
 fi
 
@@ -44,4 +45,4 @@ else
   exit 1
 fi
 
-echo "loopback application and PostgreSQL checks passed"
+echo "application bind and loopback PostgreSQL checks passed"

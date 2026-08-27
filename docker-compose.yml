@@ -5,7 +5,7 @@ services:
       dockerfile: Dockerfile
     container_name: portfolio-benchmark-app
     ports:
-      - "127.0.0.1:${APP_HOST_PORT:-7505}:7505"
+      - "${APP_HOST_BIND_IP:-127.0.0.1}:${APP_HOST_PORT:-7505}:7505"
     environment:
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL with the internal postgres hostname}
       DATABASE_POOL_MAX: ${DATABASE_POOL_MAX:-10}

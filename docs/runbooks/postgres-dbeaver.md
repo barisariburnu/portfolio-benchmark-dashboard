@@ -5,6 +5,10 @@ The production PostgreSQL container listens on port `5432` inside Docker and is 
 public address. The application is similarly published on `127.0.0.1:7505`; the existing HTTPS
 reverse proxy is the only public web entry point.
 
+When an authenticated tunnel on the same host is centrally configured to reach a private host IP
+instead of loopback, set `APP_HOST_BIND_IP` to that exact private address. Keep the default
+`127.0.0.1` everywhere else, and never change the PostgreSQL loopback binding.
+
 ## Role boundaries
 
 - `portfolio_app` is the application and migration owner. It has login, database connect, and
