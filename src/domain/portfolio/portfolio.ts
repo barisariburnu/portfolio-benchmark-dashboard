@@ -1,7 +1,7 @@
 import Decimal from "decimal.js"
 
 import { buildLotLedger } from "./lots"
-import { price, quantity, storedMoney, storedPrice } from "./money"
+import { FINANCIAL_SCALE, price, quantity, storedMoney, storedPrice } from "./money"
 import { selectObservation, type QualityIssue } from "./quality"
 import type {
   CapitalFlow,
@@ -58,6 +58,18 @@ export interface RealPortfolioValuation {
 
 type OrderedEvent = CapitalFlow | Trade | DividendEvent
 
+const cashToleranceUSD = new Decimal(1)
+  .div(new Decimal(10).pow(FINANCIAL_SCALE.money))
+  .div(2)
+
+function debitCash(available: Decimal, required: Decimal, eventId: string): Decimal {
+  const remaining = available.minus(required)
+  if (remaining.isNegative() && remaining.abs().gte(cashToleranceUSD)) {
+    throw new InsufficientCashError(eventId, required, available)
+  }
+  return remaining.abs().lt(cashToleranceUSD) ? new Decimal(0) : remaining
+}
+
 function compareEvents(left: OrderedEvent, right: OrderedEvent): number {
   return left.marketDate.localeCompare(right.marketDate)
     || left.sequence - right.sequence
@@ -91,11 +103,8 @@ export function calculateRealPortfolio(input: CalculateRealPortfolioInput): Real
         deposits = deposits.plus(event.amountUSD)
         cash = cash.plus(event.amountUSD)
       } else {
-        if (event.amountUSD.gt(cash)) {
-          throw new InsufficientCashError(event.id, event.amountUSD, cash)
-        }
         withdrawals = withdrawals.plus(event.amountUSD)
-        cash = cash.minus(event.amountUSD)
+        cash = debitCash(cash, event.amountUSD, event.id)
       }
       continue
     }
@@ -106,10 +115,7 @@ export function calculateRealPortfolio(input: CalculateRealPortfolioInput): Real
 
       if (event.kind === "BUY") {
         const cashUse = notional.plus(event.commissionUSD)
-        if (cashUse.gt(cash)) {
-          throw new InsufficientCashError(event.id, cashUse, cash)
-        }
-        cash = cash.minus(cashUse)
+        cash = debitCash(cash, cashUse, event.id)
       } else {
         cash = cash.plus(notional.minus(event.commissionUSD))
       }

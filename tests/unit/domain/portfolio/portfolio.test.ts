@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 
+import { fxRate, money, price, quantity } from "@/domain/portfolio/money"
 import { calculateRealPortfolio } from "@/domain/portfolio/portfolio"
 import { goldenPortfolio } from "../../../fixtures/golden-portfolio"
 import { typedGoldenInput } from "../../../helpers/typed-golden-portfolio"
@@ -70,5 +71,51 @@ describe("real portfolio valuation", () => {
 
     expect(result.netContributedTRY).toBeUndefined()
     expect(result.qualityIssues.some((issue) => issue.code === "MISSING_FX" && issue.requestedDate === "2025-01-04")).toBe(true)
+  })
+
+  it("normalizes cash drift below the stored USD precision after a fully funded purchase", () => {
+    const result = calculateRealPortfolio({
+      asOf: "2026-01-02",
+      capitalFlows: [{
+        eventType: "CAPITAL_FLOW",
+        id: "deposit",
+        userId: "user",
+        kind: "DEPOSIT",
+        marketDate: "2026-01-02",
+        amountUSD: money("416.210166"),
+        sequence: 0,
+      }],
+      trades: [{
+        eventType: "TRADE",
+        id: "buy",
+        userId: "user",
+        kind: "BUY",
+        symbol: "ETF",
+        marketDate: "2026-01-02",
+        priceUSD: price("416.21016609"),
+        quantity: quantity("1"),
+        commissionUSD: money("0"),
+        sequence: 1,
+      }],
+      dividends: [],
+      marketObservations: [{
+        symbol: "ETF",
+        marketDate: "2026-01-02",
+        closeUSD: price("416.21016609"),
+        source: "fixture",
+        fetchedAt: "2026-01-02T00:00:00Z",
+        freshness: "FRESH",
+      }],
+      fxObservations: [{
+        pair: "USDTRY",
+        marketDate: "2026-01-02",
+        rate: fxRate("43"),
+        source: "fixture",
+        fetchedAt: "2026-01-02T00:00:00Z",
+        freshness: "FRESH",
+      }],
+    })
+
+    expect(result.cashUSD.toFixed(6)).toBe("0.000000")
   })
 })
