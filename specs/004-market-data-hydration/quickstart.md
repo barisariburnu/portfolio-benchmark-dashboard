@@ -1,0 +1,78 @@
+# Quickstart Validation: Auditable Market Data Hydration
+
+## Prerequisites
+
+- Node.js 22 and the committed npm lockfile
+- Docker Engine with Compose
+- An untracked test environment pointing `DATABASE_URL` at the disposable PostgreSQL service
+- No live-provider credentials are required; automated tests use deterministic fixtures
+
+## Deterministic development validation
+
+1. Run `npm ci` and `npm run typecheck`.
+   Expected: dependencies install from `package-lock.json` and TypeScript reports no errors.
+2. Run the focused provider and refresh-policy tests:
+   `npm run test:unit -- tests/unit/lib/market-data tests/unit/services/market-data`.
+   Expected: raw/adjusted mapping, USD/TRY mapping, once-per-day decisions, provider failures,
+   and in-flight request deduplication pass without network access.
+3. Run the legacy benchmark normalization test:
+   `npm run test:unit -- tests/unit/services/migration/legacy-benchmarks.test.ts`.
+   Expected: ordered, duplicate, blank, mixed-case, name, and single-symbol fallback cases pass.
+4. Run `docker compose --profile test up -d postgres-test`, apply committed migrations with
+   `npm run db:migrate:test`, then run
+   `npm run test:postgres -- tests/integration/postgres/observation-refresh-store.test.ts tests/integration/postgres/sqlite-import.test.ts`.
+   Expected: conflict updates, concurrent writes, benchmark import, idempotent rerun, and exact
+   reconciliation pass.
+5. Run `npm run test:contract -- tests/contract/portfolio-route.test.ts`.
+   Expected: authenticated success, retained-data continuity, and structured 422 quality responses
+   match [the contract](contracts/portfolio-observation-refresh.openapi.yaml).
+6. Run `npm run test:contract -- tests/contract/price-fx-routes.test.ts`.
+   Expected: provider failures in authenticated price and USD/TRY lookups return no hard-coded or
+   invented numeric fallback.
+7. Run `npm test`, `npm run lint`, `npm run typecheck`, and `npm run build`.
+   Expected: the complete deterministic suite and production build pass with no ignored failures.
+
+## Local end-to-end validation
+
+1. Start from a disposable database containing source events, benchmark definitions, and no market
+   observations.
+2. Start the application and sign in.
+3. Open the dashboard once.
+   Expected: the loading state may remain visible during the first hydration, then the real
+   portfolio, dividend total, 11 benchmarks, and performance chart appear within 15 seconds.
+4. Record market/FX observation counts and maximum `fetchedAt`, then reload the dashboard.
+   Expected: the response completes within 2 seconds and same-day counts/fetch timestamps do not
+   change.
+5. Disable upstream access and reload.
+   Expected: retained permitted observations continue to calculate with traceable effective dates.
+6. Remove required observations only in the disposable database and reload while upstream access
+   remains disabled.
+   Expected: the UI identifies the missing symbol/pair and date; it shows no fabricated value.
+7. Run `npm run test:e2e:desktop` and `npm run test:e2e:mobile`.
+   Expected: both layouts pass without the generic market-or-FX loading error when observations
+   are available.
+
+## Production release validation
+
+1. Preserve the frozen SQLite source, current PostgreSQL dump plus checksum, current image ID,
+   commit, and rollback commands before applying the new migration.
+2. Deploy the versioned benchmark backfill and new application image. Do not run schema push or
+   delete any prior backup/volume.
+3. Verify the migration creates exactly 11 distinct owned benchmark definitions in saved order and
+   a second migration/import attempt creates none.
+4. Perform one authenticated `/api/portfolio` read and one timeseries read.
+   Expected: both return 200; BALI, SPYI, all benchmark symbols, and USD/TRY have retained dated
+   coverage; lifetime/YTD dividends still reconcile.
+5. Repeat the reads on the same day.
+   Expected: no additional provider retrieval is required and outputs remain byte-equivalent.
+6. Run the existing network smoke.
+   Expected: the app remains reachable at its private LAN binding through the HTTPS tunnel,
+   PostgreSQL remains reachable only through `127.0.0.1:55437`, and the non-loopback DB probe is
+   refused.
+7. Sign in through desktop and mobile views and inspect holdings, KPI cards, total dividends,
+   benchmark table, chart, and quality details.
+8. Run backup and restore smoke against the new state and verify the restored fingerprint includes
+   benchmark and observation counts.
+
+Rollback remains available through the pre-change dump and previous image. The frozen SQLite copy,
+pre-change dump, current dump, and previous image must not be retired during this feature.
