@@ -1,16 +1,13 @@
 <!--
 Sync Impact Report
-- Version change: template -> 1.0.0
-- Added principles:
-  - I. Financial Correctness and Explainability
-  - II. Immutable Source Events and Auditability
-  - III. Test-First Financial Engineering
-  - IV. Secure and Private by Default
-  - V. Reversible Data and Deployment Changes
-- Added sections:
-  - Financial and Data Constraints
-  - Development Workflow and Quality Gates
-- Removed sections: none (template placeholders replaced)
+- Version change: 1.0.0 -> 2.0.0
+- Modified principles:
+  - I. Financial Correctness and Explainability (removed mandatory TRY/FX derivation)
+  - II. Immutable Source Events and Auditability (market observations only)
+  - III. Test-First Financial Engineering (USD-only golden fixture)
+- Modified sections:
+  - Financial and Data Constraints (USD-only reporting and persistence)
+- Removed sections: none
 - Follow-up TODOs: none
 -->
 # Portfolio Benchmark Dashboard Constitution
@@ -20,13 +17,13 @@ Sync Impact Report
 ### I. Financial Correctness and Explainability
 
 Every displayed monetary value and return MUST be reproducible from immutable source events,
-dated market data, dated foreign-exchange data, and a documented formula. USD is the input and
-ledger currency; TRY values MUST be derived from the applicable historical or current USD/TRY
-rate. Benchmark calculations MUST use the same external capital timing as the real portfolio,
-MUST NOT copy real-portfolio dividends into alternatives, and MUST state whether total-return
-data includes reinvested benchmark distributions. Missing data MUST produce a visible status,
-never a silent estimate. Financial correctness takes precedence over presentation convenience or
-backward compatibility.
+dated market data, and a documented formula. USD is the sole input, ledger, calculation, and
+reporting currency; the product MUST NOT require or derive TRY values or foreign-exchange rates.
+Benchmark calculations MUST use the same external capital timing as the real portfolio, MUST NOT
+copy real-portfolio dividends into alternatives, and MUST state whether total-return data includes
+reinvested benchmark distributions. Missing data MUST produce a visible status, never a silent
+estimate. Financial correctness takes precedence over presentation convenience or backward
+compatibility.
 
 ### II. Immutable Source Events and Auditability
 
@@ -34,16 +31,18 @@ Deposits, withdrawals, trades, commissions, cash dividends, and reinvested divid
 distinct source events with stable identifiers and timestamps. Derived summaries and charts MUST
 be recomputable from those events; they MUST NOT become competing sources of truth. Corrections
 MUST preserve an audit trail or be captured by an explicit, attributable replacement operation.
-Market and FX observations MUST retain source, observation date, fetch time, and freshness state.
+Market observations MUST retain source, observation date, fetch time, and freshness state.
+User-visible cancellation language MUST make clear that a compensating event preserves the
+original record.
 
 ### III. Test-First Financial Engineering (NON-NEGOTIABLE)
 
-All changes to portfolio accounting, benchmark simulation, FX conversion, XIRR, TWR, migration,
-or authentication MUST follow red-green-refactor: write a focused failing test, confirm the
-expected failure, implement the smallest correct change, and rerun the relevant suite. A manually
-verified golden portfolio fixture MUST cover contributions, commission, DRIP, cash dividend,
-sale, withdrawal, a non-trading day, and historical TRY conversion. Regression tests MUST be
-deterministic and MUST NOT depend on a live market-data provider.
+All changes to portfolio accounting, benchmark simulation, XIRR, TWR, migration, or authentication
+MUST follow red-green-refactor: write a focused failing test, confirm the expected failure,
+implement the smallest correct change, and rerun the relevant suite. A manually verified golden
+portfolio fixture MUST cover USD contributions, commission, DRIP, cash dividend, sale, withdrawal,
+and a non-trading day. Regression tests MUST be deterministic and MUST NOT depend on a live
+market-data provider.
 
 ### IV. Secure and Private by Default
 
@@ -67,7 +66,10 @@ desktop, and mobile smoke checks before the previous release or backup is retire
 ## Financial and Data Constraints
 
 - User-entered capital flows MUST be USD amounts; TRY investment input MUST NOT be required.
-- Monetary amounts, prices, quantities, and FX rates MUST use explicit decimal precision. Binary
+- Persisted portfolio events, benchmark definitions, API contracts, and user-facing financial
+  outputs MUST be USD-only. Legacy TRY/FX fields and observations MUST be removed through a
+  versioned, reconciled migration once production data has been verified as not depending on them.
+- Monetary amounts, prices, and quantities MUST use explicit decimal precision. Binary
   floating-point values MUST NOT be introduced into persisted financial calculations.
 - A normal BUY contribution equals `price * quantity + commission`; commission is an expense and
   MUST NOT be treated as an invested asset in either the real or alternative portfolio.
@@ -76,8 +78,8 @@ desktop, and mobile smoke checks before the previous release or backup is retire
   with no synthetic DRIP commission.
 - An unavailable event-date market price MUST use the first subsequent trading observation when
   the product contract permits it; an absolute nearest-date lookup is forbidden.
-- Lifetime and year-to-date dividends MUST be reportable by symbol, DRIP versus cash, USD, and
-  historical TRY equivalent without double-counting income in portfolio profit.
+- Lifetime and year-to-date dividends MUST be reportable in USD by symbol and DRIP versus cash
+  without double-counting income in portfolio profit.
 - PostgreSQL host access MUST default to `127.0.0.1:55437`; remote administration MUST use an SSH
   tunnel. Any change to that binding requires an explicit security review.
 
@@ -106,4 +108,4 @@ Every specification and plan MUST include a Constitution Check. Code review and 
 MUST cite evidence for applicable principles. Complexity that conflicts with these rules requires
 a written rationale and a simpler alternative analysis in the feature plan.
 
-**Version**: 1.0.0 | **Ratified**: 2026-08-26 | **Last Amended**: 2026-08-26
+**Version**: 2.0.0 | **Ratified**: 2026-08-26 | **Last Amended**: 2026-08-27
