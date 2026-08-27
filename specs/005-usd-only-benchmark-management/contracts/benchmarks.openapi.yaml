@@ -1,0 +1,247 @@
+openapi: 3.1.0
+info:
+  title: Portfolio Benchmark Definitions
+  version: 1.0.0
+  description: >
+    Authenticated owner-scoped benchmark list, create, delete, and atomic ordering contract.
+    All definitions use the pure-adjusted-close USD methodology.
+servers:
+  - url: /
+security:
+  - sessionCookie: []
+paths:
+  /api/benchmarks:
+    get:
+      operationId: listBenchmarks
+      summary: List the authenticated owner's benchmarks in confirmed order
+      responses:
+        "200":
+          description: Ordered definitions; an empty list is valid and is never reseeded.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: Must prevent reuse of another session's response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BenchmarkList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createBenchmark
+      summary: Validate, hydrate, and append one benchmark
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBenchmarkRequest"
+      responses:
+        "201":
+          description: Created definition.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [benchmark]
+                properties:
+                  benchmark:
+                    $ref: "#/components/schemas/BenchmarkDefinition"
+        "400":
+          $ref: "#/components/responses/InvalidSymbol"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/DuplicateBenchmark"
+        "422":
+          $ref: "#/components/responses/UnsupportedSymbol"
+        "503":
+          $ref: "#/components/responses/MarketProviderUnavailable"
+  /api/benchmarks/{id}:
+    delete:
+      operationId: deleteBenchmark
+      summary: Delete one owned definition while retaining shared observations
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        "204":
+          description: Definition removed; no response body.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/BenchmarkNotFound"
+  /api/benchmarks/order:
+    put:
+      operationId: reorderBenchmarks
+      summary: Atomically apply the complete confirmed owner list
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReorderBenchmarksRequest"
+      responses:
+        "200":
+          description: Definitions with dense zero-based order.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BenchmarkList"
+        "400":
+          $ref: "#/components/responses/InvalidOrder"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/StaleOrder"
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: portfolio_session
+  schemas:
+    BenchmarkDefinition:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - symbol
+        - displayName
+        - sortOrder
+        - methodologyVersion
+      properties:
+        id:
+          type: string
+          minLength: 1
+        symbol:
+          type: string
+          minLength: 1
+          maxLength: 20
+          pattern: "^[A-Z0-9.^=-]+$"
+        displayName:
+          type: string
+          minLength: 1
+        sortOrder:
+          type: integer
+          minimum: 0
+        methodologyVersion:
+          type: string
+          const: pure-adjusted-close
+    BenchmarkList:
+      type: object
+      additionalProperties: false
+      required: [benchmarks]
+      properties:
+        benchmarks:
+          type: array
+          items:
+            $ref: "#/components/schemas/BenchmarkDefinition"
+          description: Ordered ascending by sortOrder; may be empty.
+    CreateBenchmarkRequest:
+      type: object
+      additionalProperties: false
+      required: [symbol]
+      properties:
+        symbol:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: Trimmed and normalized to uppercase by the server.
+    ReorderBenchmarksRequest:
+      type: object
+      additionalProperties: false
+      required: [orderedIds]
+      properties:
+        orderedIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
+          description: >
+            Complete current set of authenticated-owner definition IDs in desired order.
+            Empty is valid only when the authoritative list is empty.
+    ApiError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            field:
+              type: string
+            retryable:
+              type: boolean
+  responses:
+    Unauthorized:
+      description: No valid authenticated owner session.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+    InvalidSymbol:
+      description: Symbol shape is invalid.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+          examples:
+            invalid:
+              value:
+                error:
+                  code: BENCHMARK_SYMBOL_INVALID
+                  message: Sembol Yahoo Finance biçiminde olmalıdır.
+                  field: symbol
+                  retryable: false
+    DuplicateBenchmark:
+      description: The normalized symbol already exists for this owner.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+    UnsupportedSymbol:
+      description: Provider responded successfully but no usable adjusted-close history exists.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+    MarketProviderUnavailable:
+      description: Symbol validation could not complete because the provider is temporarily unavailable.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+    BenchmarkNotFound:
+      description: Definition is absent or is not owned by the authenticated user.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+    InvalidOrder:
+      description: Request shape contains missing, blank, or duplicate identifiers.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+    StaleOrder:
+      description: >
+        Requested set does not exactly match the owner's authoritative current set. Client must
+        reload rather than overwrite.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
