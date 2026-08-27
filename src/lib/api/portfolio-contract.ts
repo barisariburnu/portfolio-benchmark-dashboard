@@ -3,6 +3,28 @@ import { z } from "zod"
 const decimalStringSchema = z.string().regex(/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/)
 const marketDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 
+export const benchmarkDefinitionSchema = z.strictObject({
+  id: z.string(),
+  symbol: z.string(),
+  displayName: z.string(),
+  sortOrder: z.number().int().nonnegative(),
+  methodologyVersion: z.literal("pure-adjusted-close"),
+})
+
+export const benchmarkListSchema = z.strictObject({
+  benchmarks: z.array(benchmarkDefinitionSchema),
+})
+
+export const createBenchmarkSchema = z.strictObject({ symbol: z.string() })
+
+export const reorderBenchmarksSchema = z.strictObject({
+  orderedIds: z.array(z.string().min(1)),
+})
+
+export const createBenchmarkResponseSchema = z.strictObject({
+  benchmark: benchmarkDefinitionSchema,
+})
+
 export const qualityIssueSchema = z.strictObject({
   code: z.enum(["STALE", "FALLBACK_DATE", "MISSING_PRICE", "UNSUPPORTED_TOTAL_RETURN"]),
   message: z.string(),
@@ -135,6 +157,10 @@ export type DividendSummaryDto = z.infer<typeof dividendSummarySchema>
 export type SourceEventDto = z.infer<typeof sourceEventSchema>
 export type QualityIssueDto = z.infer<typeof qualityIssueSchema>
 export type PerformanceSeriesDto = z.infer<typeof performanceSeriesSchema>
+export type BenchmarkDefinitionDto = z.infer<typeof benchmarkDefinitionSchema>
+export type BenchmarkListDto = z.infer<typeof benchmarkListSchema>
+export type CreateBenchmarkDto = z.infer<typeof createBenchmarkSchema>
+export type ReorderBenchmarksDto = z.infer<typeof reorderBenchmarksSchema>
 
 export function parsePortfolioAnalysis(value: unknown): PortfolioAnalysisDto {
   return portfolioAnalysisSchema.parse(value)
@@ -150,4 +176,8 @@ export function parseSourceEvents(value: unknown): SourceEventDto[] {
 
 export function parsePerformanceSeries(value: unknown): PerformanceSeriesDto {
   return performanceSeriesSchema.parse(value)
+}
+
+export function parseBenchmarkList(value: unknown): BenchmarkListDto {
+  return benchmarkListSchema.parse(value)
 }

@@ -133,7 +133,7 @@ export function createPrismaPortfolioRepositories(client: PrismaClient): Portfol
       async listForUser(userId) {
         const rows = await client.benchmarkDefinition.findMany({
           where: { userId },
-          orderBy: [{ sortOrder: "asc" }, { symbol: "asc" }],
+          orderBy: [{ sortOrder: "asc" }],
         })
         return rows.map((row): BenchmarkDefinition => {
           if (row.methodologyVersion !== "pure-adjusted-close") {
