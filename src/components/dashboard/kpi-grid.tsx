@@ -63,10 +63,10 @@ export function KpiGrid({
         detailLabel="Yöntemi aç"
         onDetail={() => onNavigate("benchmark")}
         secondary={benchmarkDifference ? <>Portföy farkı {formatSignedMoney(benchmarkDifference)}</> : undefined}
-        state={!primaryBenchmark || !benchmarkValue ? "unavailable" : stateFromIssues(primaryBenchmark.qualityIssues)}
-        title={`${primaryBenchmark?.symbol ?? "Saf"} Saf Alternatif`}
+        state={!primaryBenchmark ? "fresh" : !benchmarkValue ? "unavailable" : stateFromIssues(primaryBenchmark.qualityIssues)}
+        title={primaryBenchmark ? `${primaryBenchmark.symbol} Saf Alternatif` : "Benchmark karşılaştırması"}
         trend={benchmarkDifference && new Decimal(benchmarkDifference).gte(0) ? "positive" : "negative"}
-        value={formatMoney(benchmarkValue)}
+        value={primaryBenchmark ? formatMoney(benchmarkValue) : "Benchmark seçilmedi"}
       />
     </section>
   )

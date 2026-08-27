@@ -45,6 +45,7 @@ export function DashboardShell() {
 
   async function refresh() {
     await Promise.all([
+      queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.benchmarks }),
       queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.portfolio() }),
       queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.timeseries() }),
       queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.dividendsRoot }),
@@ -75,7 +76,12 @@ export function DashboardShell() {
         <>
           <KpiGrid analysis={analysis} onNavigate={filters.setActiveTab} />
           {seriesQuery.isLoading ? <Card><CardContent className="pt-6"><Skeleton className="h-72 w-full" /></CardContent></Card>
-            : seriesQuery.data ? <PerformanceExplorer series={seriesQuery.data} />
+            : seriesQuery.data ? (
+              <PerformanceExplorer
+                benchmarkOrder={analysis.benchmarks.map((benchmark) => benchmark.symbol)}
+                series={seriesQuery.data}
+              />
+            )
               : <DataRegionState description={seriesQuery.error instanceof Error ? seriesQuery.error.message : undefined} state="partial" />}
           <Tabs onValueChange={(value) => filters.setActiveTab(value as DashboardTab)} value={filters.activeTab}>
             <TabsList aria-label="Portföy detayları" className="grid h-auto w-full grid-cols-2 sm:grid-cols-5">

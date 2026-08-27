@@ -15,6 +15,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null
 }
 
+function apiErrorMessage(payload: unknown): string {
+  if (!isRecord(payload)) return "İstek tamamlanamadı."
+  if (typeof payload.error === "string") return payload.error
+  if (isRecord(payload.error) && typeof payload.error.message === "string") {
+    return payload.error.message
+  }
+  return "İstek tamamlanamadı."
+}
+
 function parseObservationIssues(payload: unknown): ApiObservationIssue[] {
   if (!isRecord(payload) || !Array.isArray(payload.qualityIssues)) return []
 
@@ -85,16 +94,14 @@ export async function fetchJson<T>(url: string, schema: ZodType<T>, init?: Reque
     throw new ApiError("Oturum süresi doldu.", 401, payload)
   }
   if (!response.ok) {
-    const message = payload && typeof payload === "object" && "error" in payload
-      ? String(payload.error)
-      : "İstek tamamlanamadı."
-    throw new ApiError(message, response.status, payload)
+    throw new ApiError(apiErrorMessage(payload), response.status, payload)
   }
+  if (response.status === 204) return schema.parse(undefined)
   return schema.parse(payload)
 }
 
 export const dashboardQueryKeys = {
-  benchmarks: ["benchmarks"] as const,
+  benchmarks: ["benchmark-definitions"] as const,
   portfolioRoot: ["portfolio"] as const,
   portfolio: (asOf?: string) => ["portfolio", asOf ?? "latest"] as const,
   timeseriesRoot: ["portfolio-timeseries"] as const,

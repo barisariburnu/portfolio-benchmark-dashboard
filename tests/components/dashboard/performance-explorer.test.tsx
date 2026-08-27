@@ -29,4 +29,51 @@ describe("PerformanceExplorer", () => {
     await userEvent.click(screen.getByRole("radio", { name: "Getiri" }))
     expect(screen.getByText(/Portföy son getirisi.*\+10.00%/)).toBeInTheDocument()
   })
+
+  it("renders only the portfolio line when the benchmark record is empty", () => {
+    const portfolioOnly: PerformanceSeriesDto = {
+      ...series,
+      points: series.points.map((point) => ({ ...point, benchmarks: {} })),
+      benchmarkTwrs: {},
+    }
+
+    render(<PerformanceExplorer series={portfolioOnly} />)
+
+    expect(screen.getByText("Grafik serileri: Portföy.")).toBeInTheDocument()
+  })
+
+  it("preserves the persisted benchmark property order in the chart", () => {
+    const persistedOrder: PerformanceSeriesDto = {
+      ...series,
+      points: series.points.map((point) => ({
+        ...point,
+        benchmarks: {
+          QQQ: { status: "available", valueUSD: "101", simpleReturn: "1" },
+          SPY: { status: "available", valueUSD: "99", simpleReturn: "-1" },
+        },
+      })),
+      benchmarkTwrs: {
+        QQQ: { status: "available", value: "1" },
+        SPY: { status: "available", value: "-1" },
+      },
+    }
+
+    render(
+      <PerformanceExplorer
+        benchmarkOrder={["QQQ", "SPY"]}
+        series={{
+          ...persistedOrder,
+          points: persistedOrder.points.map((point) => ({
+            ...point,
+            benchmarks: {
+              SPY: point.benchmarks.SPY,
+              QQQ: point.benchmarks.QQQ,
+            },
+          })),
+        }}
+      />,
+    )
+
+    expect(screen.getByText("Grafik serileri: Portföy, QQQ, SPY.")).toBeInTheDocument()
+  })
 })

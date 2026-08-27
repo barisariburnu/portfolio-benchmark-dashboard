@@ -1,17 +1,25 @@
-import { ScaleIcon } from "lucide-react"
+"use client"
+
+import { useState } from "react"
+import { ScaleIcon, Settings2Icon } from "lucide-react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { PortfolioAnalysisDto } from "@/lib/api/portfolio-contract"
 import { formatMoney, formatPercent, formatSignedMoney } from "@/lib/format-financial"
+import { BenchmarkManager } from "./benchmark-manager"
 
 function returnText(metric: PortfolioAnalysisDto["benchmarks"][number]["simpleReturn"]) {
   return metric.status === "available" ? formatPercent(metric.value) : "Kullanılamıyor"
 }
 
 export function BenchmarksPanel({ analysis }: { analysis: PortfolioAnalysisDto }) {
+  const [managerOpen, setManagerOpen] = useState(false)
+
   return (
     <div className="flex flex-col gap-4">
       <Alert>
@@ -20,9 +28,25 @@ export function BenchmarksPanel({ analysis }: { analysis: PortfolioAnalysisDto }
         <AlertDescription>Dış USD katkıları aynı tarihte alternatife yönlendirilir. Gerçek satışlar ve temettüler kopyalanmaz; alternatifin kendi dağıtımları Düzeltilmiş kapanış fiyatıyla toplam getiriye dahildir ve sentetik DRIP komisyonu uygulanmaz.</AlertDescription>
       </Alert>
       <Card>
-        <CardHeader><CardTitle><h2>Saf Alternatifler</h2></CardTitle><CardDescription>Portföy ile aynı dış nakit akışlarının bağımsız toplam-getiri karşılığı</CardDescription></CardHeader>
+        <CardHeader>
+          <CardTitle><h2>Saf Alternatifler</h2></CardTitle>
+          <CardDescription>Portföy ile aynı dış nakit akışlarının bağımsız toplam-getiri karşılığı</CardDescription>
+          <CardAction>
+            <Button onClick={() => setManagerOpen(true)} size="sm" variant="outline">
+              <Settings2Icon /> Benchmarkları Yönet
+            </Button>
+          </CardAction>
+        </CardHeader>
         <CardContent>
-          <Table>
+          {analysis.benchmarks.length === 0 ? (
+            <Empty className="border">
+              <EmptyHeader>
+                <EmptyMedia variant="icon"><ScaleIcon /></EmptyMedia>
+                <EmptyTitle>Benchmark seçilmedi</EmptyTitle>
+                <EmptyDescription>Benchmark karşılaştırması isteğe bağlıdır.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          ) : <Table>
             <TableHeader><TableRow><TableHead>Alternatif</TableHead><TableHead className="text-right">Yatırılan</TableHead><TableHead className="text-right">Güncel değer</TableHead><TableHead className="text-right">Basit getiri</TableHead><TableHead className="text-right">XIRR</TableHead><TableHead className="text-right">TWR</TableHead><TableHead className="text-right">Portföy farkı</TableHead></TableRow></TableHeader>
             <TableBody>{analysis.benchmarks.map((benchmark) => (
                 <TableRow key={benchmark.symbol}>
@@ -35,9 +59,12 @@ export function BenchmarksPanel({ analysis }: { analysis: PortfolioAnalysisDto }
                   <TableCell className="text-right font-mono tabular-nums">{formatSignedMoney(benchmark.differenceFromPortfolioUSD) ?? "Kullanılamıyor"}</TableCell>
                 </TableRow>
             ))}</TableBody>
-          </Table>
+          </Table>}
         </CardContent>
       </Card>
+      {managerOpen ? (
+        <BenchmarkManager onOpenChange={setManagerOpen} open={managerOpen} />
+      ) : null}
     </div>
   )
 }

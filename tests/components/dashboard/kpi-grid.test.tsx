@@ -12,6 +12,7 @@ const analysis = parsePortfolioAnalysis({
   benchmarks: [{ symbol: "VTI", displayName: "US Market", method: "pure-adjusted-close", units: "4", valueUSD: "1200", netContributedUSD: "999", commissionUSD: "1", differenceFromPortfolioUSD: "34.5", simpleReturn: metric, xirr: metric, twr: metric, qualityIssues: [] }],
   dividends, qualityIssues: [],
 })
+const emptyAnalysis = parsePortfolioAnalysis({ ...analysis, benchmarks: [] })
 
 describe("KpiGrid", () => {
   it("keeps the approved four-card priority order", () => {
@@ -27,5 +28,12 @@ describe("KpiGrid", () => {
     expect(screen.getByText("$1,000.00")).toBeInTheDocument()
     expect(screen.getByText("$42.50")).toBeInTheDocument()
     expect(screen.getByText("$1,200.00")).toBeInTheDocument()
+  })
+
+  it("names the valid no-benchmark state without inventing a numeric value", () => {
+    render(<KpiGrid analysis={emptyAnalysis} onNavigate={() => undefined} />)
+
+    expect(screen.getByText("Benchmark seçilmedi")).toBeInTheDocument()
+    expect(screen.queryAllByText("Kullanılamıyor")).toHaveLength(0)
   })
 })

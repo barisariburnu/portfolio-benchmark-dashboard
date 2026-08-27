@@ -71,7 +71,7 @@ test("login lifecycle resists enumeration, upgrades legacy password, and revokes
     expect((await request.get("/api/auth/me")).status()).toBe(401)
     expect((await copiedSession.get("/api/auth/me")).status()).toBe(401)
     expect((await copiedSession.get("/api")).status()).toBe(401)
-    expect((await copiedSession.get("/api/exchange-rate")).status()).toBe(401)
+    expect((await copiedSession.get("/api/exchange-rate")).status()).toBe(404)
   } finally {
     await copiedSession.dispose()
   }

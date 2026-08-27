@@ -45,3 +45,54 @@ test("desktop error state names a missing instrument and date without a fabricat
   await expect(page.getByText("Veri kaynağını kontrol edip yeniden deneyin.")).toBeVisible()
   await expect(page.getByText(/^\$?0(?:[.,]0+)?$/)).toHaveCount(0)
 })
+
+test("desktop manager supports pointer order and a durable empty configuration", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "Desktop pointer-specific benchmark coverage")
+
+  await loginPortfolioOwner(page)
+  await page.getByRole("tab", { name: "Benchmark" }).click()
+  await page.getByRole("button", { name: "Benchmarkları Yönet" }).click()
+  await page.getByLabel("Benchmark sembolü").fill("qqq")
+  await page.getByRole("button", { name: "Ekle" }).click()
+  await expect(page.getByRole("listitem")).toHaveCount(2)
+
+  const from = await page.getByRole("button", { name: "QQQ sürükle" }).boundingBox()
+  const to = await page.getByRole("button", { name: "SPY sürükle" }).boundingBox()
+  expect(from).not.toBeNull()
+  expect(to).not.toBeNull()
+  if (from && to) {
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 })
+    await page.mouse.up()
+  }
+  await expect(page.getByRole("listitem").first()).toContainText("QQQ")
+
+  await page.keyboard.press("Escape")
+  const rows = page.getByRole("table").getByRole("row")
+  await expect(rows.nth(1)).toContainText("QQQ")
+  await expect(rows.nth(2)).toContainText("SPY")
+  await expect(page.getByText("Grafik serileri: Portföy, QQQ, SPY.")).toHaveCount(1)
+
+  await page.getByRole("button", { name: "Benchmarkları Yönet" }).click()
+  await page.getByRole("button", { name: "QQQ kaldır" }).click()
+  await page.getByRole("button", { name: "Kaldır", exact: true }).click()
+  await expect(page.getByRole("button", { name: "QQQ kaldır" })).toHaveCount(0)
+  await page.getByRole("button", { name: "SPY kaldır" }).click()
+  await page.getByRole("button", { name: "Kaldır", exact: true }).click()
+  await expect(page.getByText("Benchmark karşılaştırması isteğe bağlıdır.").last()).toBeVisible()
+  await page.getByRole("dialog", { name: "Benchmarkları Yönet" })
+    .getByRole("button", { name: "Close" })
+    .click()
+  await expect(page.getByRole("dialog", { name: "Benchmarkları Yönet" })).toBeHidden()
+  await expect(
+    page.getByLabel("Benchmark", { exact: true })
+      .getByText("Benchmark karşılaştırması isteğe bağlıdır."),
+  ).toBeVisible()
+  await expect(page.getByText("Grafik serileri: Portföy.")).toHaveCount(1)
+
+  await page.reload()
+  await expect(page.getByText("Benchmark seçilmedi")).toBeVisible()
+  await page.getByRole("tab", { name: "Benchmark" }).click()
+  await expect(page.getByText("Benchmark karşılaştırması isteğe bağlıdır.")).toBeVisible()
+})

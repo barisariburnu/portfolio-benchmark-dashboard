@@ -32,15 +32,19 @@ export async function seedPortfolioOwner() {
     values ('benchmark-1', 'portfolio-owner', 'SPY', 'S&P 500', 0, 'pure-adjusted-close');
 
     insert into "MarketObservation" (id, symbol, "marketDate", source, "closeUSD", "adjustedCloseUSD", freshness, "fetchedAt") values
-      ('m-vti-1', 'VTI', '2026-01-02', 'fixture', 100, 100, 'FRESH', '2026-01-02T22:00:00Z'),
-      ('m-vti-mid-1', 'VTI', '2026-03-16', 'fixture', 103, 103, 'FRESH', '2026-03-16T22:00:00Z'),
-      ('m-vti-mid-2', 'VTI', '2026-05-15', 'fixture', 105, 105, 'FRESH', '2026-05-15T22:00:00Z'),
-      ('m-vti-2', 'VTI', '2026-08-26', 'fixture', 110, 110, 'FRESH', '2026-08-26T22:00:00Z'),
-      ('m-schd-1', 'SCHD', '2026-08-26', 'fixture', 50, 50, 'FRESH', '2026-08-26T22:00:00Z'),
-      ('m-spy-1', 'SPY', '2026-01-02', 'fixture', 200, 200, 'FRESH', '2026-01-02T22:00:00Z'),
-      ('m-spy-mid-1', 'SPY', '2026-03-16', 'fixture', 215, 218, 'FRESH', '2026-03-16T22:00:00Z'),
-      ('m-spy-mid-2', 'SPY', '2026-05-15', 'fixture', 225, 230, 'FRESH', '2026-05-15T22:00:00Z'),
-      ('m-spy-2', 'SPY', '2026-08-26', 'fixture', 235, 240, 'FRESH', '2026-08-26T22:00:00Z');
+      ('m-vti-1', 'VTI', '2026-01-02', 'yahoo-finance', 100, 100, 'FRESH', now()),
+      ('m-vti-mid-1', 'VTI', '2026-03-16', 'yahoo-finance', 103, 103, 'FRESH', now()),
+      ('m-vti-mid-2', 'VTI', '2026-05-15', 'yahoo-finance', 105, 105, 'FRESH', now()),
+      ('m-vti-2', 'VTI', '2026-08-26', 'yahoo-finance', 110, 110, 'FRESH', now()),
+      ('m-schd-1', 'SCHD', '2026-08-26', 'yahoo-finance', 50, 50, 'FRESH', now()),
+      ('m-spy-1', 'SPY', '2026-01-02', 'yahoo-finance', 200, 200, 'FRESH', now()),
+      ('m-spy-mid-1', 'SPY', '2026-03-16', 'yahoo-finance', 215, 218, 'FRESH', now()),
+      ('m-spy-mid-2', 'SPY', '2026-05-15', 'yahoo-finance', 225, 230, 'FRESH', now()),
+      ('m-spy-2', 'SPY', '2026-08-26', 'yahoo-finance', 235, 240, 'FRESH', now()),
+      ('m-qqq-1', 'QQQ', '2026-01-02', 'yahoo-finance', 300, 300, 'FRESH', now()),
+      ('m-qqq-mid-1', 'QQQ', '2026-03-16', 'yahoo-finance', 315, 318, 'FRESH', now()),
+      ('m-qqq-mid-2', 'QQQ', '2026-05-15', 'yahoo-finance', 325, 330, 'FRESH', now()),
+      ('m-qqq-2', 'QQQ', '2026-08-26', 'yahoo-finance', 340, 350, 'FRESH', now());
     insert into "FxObservation" (id, pair, "marketDate", source, rate, freshness, "fetchedAt") values
       ('fx-1', 'USDTRY', '2026-01-02', 'fixture', 35, 'FRESH', '2026-01-02T18:00:00Z'),
       ('fx-2', 'USDTRY', '2026-03-16', 'fixture', 36, 'FRESH', '2026-03-16T18:00:00Z'),

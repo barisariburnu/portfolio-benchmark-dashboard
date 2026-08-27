@@ -50,3 +50,24 @@ test("390px error state names a missing market date without horizontal overflow"
   expect(overflow).toBeLessThanOrEqual(0)
   await expect(page.getByText(/^\$?0(?:[.,]0+)?$/)).toHaveCount(0)
 })
+
+test("390px benchmark manager exposes touch move controls without overflow", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile-390", "390px-specific benchmark coverage")
+
+  await loginPortfolioOwner(page)
+  await page.getByRole("tab", { name: "Benchmark" }).click()
+  await page.getByRole("button", { name: "Benchmarkları Yönet" }).click()
+  await expect(page.getByRole("dialog", { name: "Benchmarkları Yönet" })).toBeVisible()
+  await page.getByLabel("Benchmark sembolü").fill("qqq")
+  await page.getByRole("button", { name: "Ekle" }).click()
+  await expect(page.getByRole("button", { name: "QQQ yukarı taşı" })).toBeEnabled()
+  await page.getByRole("button", { name: "QQQ yukarı taşı" }).click()
+  await expect(page.getByRole("listitem").first()).toContainText("QQQ")
+
+  const overflow = await page.evaluate(() => (
+    document.documentElement.scrollWidth - document.documentElement.clientWidth
+  ))
+  expect(overflow).toBeLessThanOrEqual(0)
+  const dialogBox = await page.getByRole("dialog", { name: "Benchmarkları Yönet" }).boundingBox()
+  expect(dialogBox?.width ?? 391).toBeLessThanOrEqual(390)
+})

@@ -12,6 +12,7 @@ const analysis = parsePortfolioAnalysis({
   benchmarks: [{ symbol: "VTI", displayName: "US Market", method: "pure-adjusted-close", units: "4", valueUSD: "1200", netContributedUSD: "999", commissionUSD: "1", differenceFromPortfolioUSD: "34.5", simpleReturn: { status: "available", value: "20" }, xirr: { status: "available", value: "18" }, twr: { status: "unavailable", reason: "not enough points" }, qualityIssues: [] }],
   dividends, qualityIssues: [],
 })
+const emptyAnalysis = parsePortfolioAnalysis({ ...analysis, benchmarks: [] })
 
 describe("BenchmarksPanel", () => {
   it("shows capital, value, simple return, XIRR, TWR, difference, and pure method", () => {
@@ -24,5 +25,15 @@ describe("BenchmarksPanel", () => {
     expect(screen.getByText("+18.00%")).toBeInTheDocument()
     expect(screen.getByText("Kullanılamıyor")).toBeInTheDocument()
     expect(screen.getByText("+$34.50")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Benchmarkları Yönet" })).toBeInTheDocument()
+  })
+
+  it("renders a purposeful optional-comparison state instead of an empty table", () => {
+    render(<BenchmarksPanel analysis={emptyAnalysis} />)
+
+    expect(screen.getByText("Benchmark karşılaştırması isteğe bağlıdır."))
+      .toBeInTheDocument()
+    expect(screen.queryByRole("table")).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Benchmarkları Yönet" })).toBeInTheDocument()
   })
 })

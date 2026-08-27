@@ -28,11 +28,20 @@ const markerLabels: Record<PerformanceSeriesDto["markers"][number]["kind"], stri
   DEPOSIT: "Katkı", WITHDRAWAL: "Çekim", BUY: "Alım", SELL: "Satış", DRIP: "DRIP", CASH: "Nakit temettü",
 }
 
-export function PerformanceExplorer({ series }: { series: PerformanceSeriesDto }) {
+export function PerformanceExplorer({
+  series,
+  benchmarkOrder,
+}: {
+  series: PerformanceSeriesDto
+  benchmarkOrder?: readonly string[]
+}) {
   const [mode, setMode] = useState<ChartMode>("VALUE")
   const [range, setRange] = useState<ChartRange>("ALL")
   const visiblePoints = useMemo(() => filterPointsByRange(series.points, range), [range, series.points])
-  const benchmarkSymbols = Object.keys(visiblePoints.at(-1)?.benchmarks ?? {})
+  const availableBenchmarks = visiblePoints.at(-1)?.benchmarks ?? {}
+  const benchmarkSymbols = benchmarkOrder
+    ? benchmarkOrder.filter((symbol) => symbol in availableBenchmarks)
+    : Object.keys(availableBenchmarks)
   const chartData = useMemo(() => visiblePoints.map((point) => {
     const row: Record<string, string | number | null> = { marketDate: point.marketDate }
     if (point.portfolio.status === "available") {
@@ -81,6 +90,7 @@ export function PerformanceExplorer({ series }: { series: PerformanceSeriesDto }
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-3 px-5">
+        <p className="sr-only">Grafik serileri: {["Portföy", ...benchmarkSymbols].join(", ")}.</p>
         <ChartContainer className="h-[220px] w-full min-h-0 aspect-auto sm:h-[200px]" config={config}>
           <LineChart accessibilityLayer data={chartData} margin={{ left: 4, right: 20, top: 12, bottom: 4 }}>
             <CartesianGrid vertical={false} />
