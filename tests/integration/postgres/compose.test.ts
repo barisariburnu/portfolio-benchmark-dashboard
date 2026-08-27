@@ -63,7 +63,8 @@ describe("production Compose security contract", () => {
     ]))
     expect(app.environment).toMatchObject({ BACKUP_DIR: "/backups", BACKUP_RETENTION_DAYS: "30" })
     expect(config.networks["portfolio-db"].internal).toBe(true)
-    expect(Object.keys(postgres.networks)).toEqual(["portfolio-db"])
+    expect(config.networks["portfolio-maintenance"].internal).not.toBe(true)
+    expect(Object.keys(postgres.networks).sort()).toEqual(["portfolio-db", "portfolio-maintenance"])
     expect(Object.keys(app.networks).sort()).toEqual(["portfolio-db", "portfolio-edge"])
   })
 
