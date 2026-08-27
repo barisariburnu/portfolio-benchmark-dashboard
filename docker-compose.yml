@@ -39,7 +39,7 @@ services:
           "--no-verbose",
           "--tries=1",
           "--spider",
-          "http://localhost:7505/login",
+          "http://127.0.0.1:7505/login",
         ]
       interval: 30s
       timeout: 10s

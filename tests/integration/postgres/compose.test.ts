@@ -48,6 +48,7 @@ describe("production Compose security contract", () => {
     expect(postgres.container_name).toBe("portfolio-benchmark-postgres")
     expect(app.container_name).toBe("portfolio-benchmark-app")
     expect(postgres.healthcheck.test.join(" ")).toContain("pg_isready")
+    expect(app.healthcheck.test.join(" ")).toContain("http://127.0.0.1:7505/login")
     expect(config.volumes["portfolio-postgres-data"].name).toBe("portfolio-benchmark-postgres-data")
     expect(postgres.volumes).toEqual(expect.arrayContaining([
       expect.objectContaining({ type: "volume", target: "/var/lib/postgresql/data" }),
