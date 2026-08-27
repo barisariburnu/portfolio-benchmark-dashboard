@@ -100,3 +100,25 @@ unhealthy startup, or an owner rejection. Target elapsed time is under 15 minute
    it met the 15-minute objective.
 6. Preserve all failed-cutover evidence for diagnosis. Never retry production until the defect is
    fixed and the full staging rehearsal passes again.
+
+## 7. Release evidence — 2026-08-27 market-data hydration
+
+Pre-change evidence captured at `2026-08-27T11:59:50Z` before the application image or database
+was changed:
+
+- Git commit: `cc9a1c4bb29ed903347a97c6f26892ca644fb8c6`
+- Compose SHA-256: `d7c6d823f7df7b0e624b94eec5a0693de844e91e1201a02ad9307337570e0852`
+- Application image: `sha256:d01878a794f842d8b7eb1c92fa9c17ccb30c0d5cf689167602e0c7caca94c706`
+- Protected rollback tag: `portfolio-benchmark-dashboard-app:rollback-20260827T115950Z`
+- Frozen SQLite SHA-256: `a0cc70bed1cff62a51e7d8508e54ff97654ecb1642a63a200d4b40ba2aabde78`
+- Frozen SQLite directory: `/home/bariburnu/personal/portfolio-benchmark-backups/cutover-20260827T051447Z`
+- Pre-change PostgreSQL dump:
+  `/home/bariburnu/personal/portfolio-benchmark-backups/portfolio-20260827T120116Z.dump`
+  with adjacent `.sha256`; `sha256sum -c` reported `OK`, size 34,792 bytes, mode `0600`.
+- Pre-change counts: 1 owner, 0 benchmark definitions, 0 market observations, and 28 FX
+  observations. These zero values document the production incident and are not acceptance values.
+- Available disk before release: 135 GiB.
+
+Image rollback inputs are the protected tag above and the recorded commit. If database rollback is
+required, use the exact pre-change dump through the separately documented restore procedure; never
+restore over the production database in place or remove the current volume first.
