@@ -7,6 +7,8 @@ export const REQUIRED_RECONCILIATION_CHECKS = [
   "commissions.totalUSD",
   "dividends.count",
   "dividends.netUSD",
+  "benchmarks.count",
+  "benchmarks.definitions",
   "positions.openQuantity",
   "dashboard.sampleValues",
 ] as const

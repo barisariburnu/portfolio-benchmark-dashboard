@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import { fxRate, money, price, quantity } from "@/domain/portfolio/money"
 import { calculateRealPortfolio } from "@/domain/portfolio/portfolio"
+import { UnavailableObservationError } from "@/domain/portfolio/observation-error"
 import { goldenPortfolio } from "../../../fixtures/golden-portfolio"
 import { typedGoldenInput } from "../../../helpers/typed-golden-portfolio"
 
@@ -61,16 +62,42 @@ describe("real portfolio valuation", () => {
     expect(withDividends.valueUSD.minus(withoutDividends.valueUSD).toString()).toBe("63")
   })
 
-  it("marks TRY attribution unavailable when a required historical FX observation is missing", () => {
+  it("throws a typed USDTRY issue when a required historical FX observation is missing", () => {
     const input = typedGoldenInput()
-    const result = calculateRealPortfolio({
-      ...input,
-      fxObservations: input.fxObservations.filter((observation) => observation.marketDate !== "2025-01-06"),
-      asOf: goldenPortfolio.asOf,
-    })
+    try {
+      calculateRealPortfolio({
+        ...input,
+        fxObservations: input.fxObservations.filter((observation) => observation.marketDate !== "2025-01-06"),
+        asOf: goldenPortfolio.asOf,
+      })
+      throw new Error("Expected unavailable FX observation")
+    } catch (error) {
+      expect(error).toBeInstanceOf(UnavailableObservationError)
+      expect((error as UnavailableObservationError).issues).toContainEqual(expect.objectContaining({
+        code: "MISSING_FX",
+        requestedDate: "2025-01-04",
+        pair: "USDTRY",
+      }))
+    }
+  })
 
-    expect(result.netContributedTRY).toBeUndefined()
-    expect(result.qualityIssues.some((issue) => issue.code === "MISSING_FX" && issue.requestedDate === "2025-01-04")).toBe(true)
+  it("throws a typed symbol issue when an open holding has no permitted price", () => {
+    const input = typedGoldenInput()
+    try {
+      calculateRealPortfolio({
+        ...input,
+        marketObservations: input.marketObservations.filter((observation) => observation.symbol !== "AAPL"),
+        asOf: goldenPortfolio.asOf,
+      })
+      throw new Error("Expected unavailable market observation")
+    } catch (error) {
+      expect(error).toBeInstanceOf(UnavailableObservationError)
+      expect((error as UnavailableObservationError).issues).toContainEqual(expect.objectContaining({
+        code: "MISSING_PRICE",
+        requestedDate: goldenPortfolio.asOf,
+        symbol: "AAPL",
+      }))
+    }
   })
 
   it("normalizes cash drift below the stored USD precision after a fully funded purchase", () => {

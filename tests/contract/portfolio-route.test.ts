@@ -34,6 +34,7 @@ vi.mock("@/services/market-data/ensure-observations", () => ({
 
 import { GET } from "@/app/api/portfolio/route"
 import { money } from "@/domain/portfolio/money"
+import { UnavailableObservationError } from "@/domain/portfolio/observation-error"
 import { goldenPortfolio } from "../fixtures/golden-portfolio"
 import { createGoldenRepositories } from "../helpers/golden-repositories"
 
@@ -139,10 +140,73 @@ describe("GET /api/portfolio", () => {
     })
   })
 
+  it("continues from retained observations when the provider refresh fails", async () => {
+    mocks.getUser.mockResolvedValue({ userId: "user-1", username: "owner" })
+    mocks.ensure.mockResolvedValue({
+      refreshedSymbols: [], skippedSymbols: [], fxStatus: "failed",
+      failures: [{ kind: "FX", subject: "USDTRY", category: "PROVIDER_ERROR" }],
+    })
+    mocks.build.mockImplementation(async (input) => {
+      await input.hydrateObservations({
+        symbols: ["BALI"], fromDate: "2025-01-02", asOf: "2025-12-31",
+      })
+      return {
+        asOf: "2025-12-31", methodVersion: "pure-alternative-v1",
+        portfolio: { valueUSD: money("100") }, benchmarks: [],
+        dividends: { lifetimeNetUSD: money("0") }, qualityIssues: [],
+      }
+    })
+
+    const response = await GET(new NextRequest(
+      "https://portfolio.example/api/portfolio?asOf=2025-12-31",
+    ))
+
+    expect(response.status).toBe(200)
+    expect(mocks.ensure).toHaveBeenCalledOnce()
+  })
+
+  it("returns sanitized structured issues for unavailable observations", async () => {
+    mocks.getUser.mockResolvedValue({ userId: "user-1", username: "owner" })
+    mocks.ensure.mockResolvedValue({
+      refreshedSymbols: [], skippedSymbols: [], fxStatus: "failed",
+      failures: [{ kind: "FX", subject: "USDTRY", category: "PROVIDER_ERROR" }],
+    })
+    mocks.build.mockImplementation(async (input) => {
+      await input.hydrateObservations({
+        symbols: ["BALI"], fromDate: "2025-01-02", asOf: "2025-12-31",
+      })
+      throw new UnavailableObservationError([{
+        code: "MISSING_FX",
+        message: "No permitted observation is available for USDTRY on 2025-12-31",
+        requestedDate: "2025-12-31",
+        pair: "USDTRY",
+      }])
+    })
+
+    const response = await GET(new NextRequest(
+      "https://portfolio.example/api/portfolio?asOf=2025-12-31",
+    ))
+
+    expect(response.status).toBe(422)
+    expect(mocks.ensure).toHaveBeenCalledOnce()
+    expect(await response.json()).toEqual({
+      error: "Gerekli piyasa veya kur verisi bulunamadı.",
+      qualityIssues: [{
+        code: "MISSING_FX",
+        message: "No permitted observation is available for USDTRY on 2025-12-31",
+        requestedDate: "2025-12-31",
+        pair: "USDTRY",
+      }],
+    })
+  })
+
   it("rejects invalid calendar dates before running analysis", async () => {
     mocks.getUser.mockResolvedValue({ userId: "user-1", username: "owner" })
     const response = await GET(new NextRequest("https://portfolio.example/api/portfolio?asOf=2025-02-30"))
     expect(response.status).toBe(422)
+    expect(await response.json()).toEqual({
+      error: "asOf geçerli bir YYYY-MM-DD tarihi olmalıdır.",
+    })
     expect(mocks.build).not.toHaveBeenCalled()
   })
 })

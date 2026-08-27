@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { simulatePureBenchmark, BenchmarkWithdrawalError } from "@/domain/portfolio/benchmark"
+import { UnavailableObservationError } from "@/domain/portfolio/observation-error"
 import { money, price, quantity } from "@/domain/portfolio/money"
 import type { CapitalFlow, DividendEvent, MarketObservation, Trade } from "@/domain/portfolio/types"
 import { goldenPortfolio } from "../../../fixtures/golden-portfolio"
@@ -94,5 +95,27 @@ describe("pure adjusted-close benchmark", () => {
       dividends,
       observations,
     })).toThrowError(BenchmarkWithdrawalError)
+  })
+
+  it("throws the unified typed issue when adjusted total-return observations are missing", () => {
+    try {
+      simulatePureBenchmark({
+        symbol: "VTI",
+        displayName: "VTI",
+        asOf: goldenPortfolio.asOf,
+        capitalFlows,
+        trades,
+        dividends,
+        observations: [],
+      })
+      throw new Error("Expected unavailable benchmark observation")
+    } catch (error) {
+      expect(error).toBeInstanceOf(UnavailableObservationError)
+      expect((error as UnavailableObservationError).issues).toContainEqual(expect.objectContaining({
+        code: "UNSUPPORTED_TOTAL_RETURN",
+        requestedDate: "2024-01-02",
+        symbol: "VTI",
+      }))
+    }
   })
 })

@@ -80,19 +80,19 @@ backfill to already-imported settings and obtain the same result.
 
 ### Tests for User Story 2
 
-- [ ] T019 [P] [US2] Write failing ordered-list, blank, duplicate, casing, saved-name, generic-name, and single-symbol fallback normalization tests in `tests/unit/services/migration/legacy-benchmarks.test.ts`
-- [ ] T020 [P] [US2] Extend the failing SQLite import integration assertions to require benchmark definitions, exact rerun reconciliation, and no cross-user ownership leakage in `tests/integration/postgres/sqlite-import.test.ts`
-- [ ] T021 [P] [US2] Write a failing multi-user migration scenario that seeds owned legacy settings before the new backfill and expects idempotent owner-scoped definitions afterward in `tests/integration/postgres/benchmark-backfill.test.ts`
+- [x] T019 [P] [US2] Write failing ordered-list, blank, duplicate, casing, saved-name, generic-name, and single-symbol fallback normalization tests in `tests/unit/services/migration/legacy-benchmarks.test.ts`
+- [x] T020 [P] [US2] Extend the failing SQLite import integration assertions to require benchmark definitions, exact rerun reconciliation, and no cross-user ownership leakage in `tests/integration/postgres/sqlite-import.test.ts`
+- [x] T021 [P] [US2] Write a failing multi-user migration scenario that seeds owned legacy settings before the new backfill and expects idempotent owner-scoped definitions afterward in `tests/integration/postgres/benchmark-backfill.test.ts`
 
 ### Implementation for User Story 2
 
-- [ ] T022 [US2] Implement pure legacy-setting projection into normalized benchmark definitions in `src/services/migration/legacy-benchmarks.ts` until T019 passes
-- [ ] T023 [US2] Add benchmark definitions to source/target snapshots, ownership checks, fingerprints, and verified reconciliation in `scripts/reconcile-migration.ts` and `src/services/migration/reconciliation-report.ts`
-- [ ] T024 [US2] Insert normalized benchmark definitions transactionally and idempotently in `scripts/migrate-sqlite-to-postgres.ts` until T020 passes
-- [ ] T025 [US2] Add an idempotent versioned production backfill in `prisma/migrations/20260827090000_restore_legacy_benchmarks/migration.sql` until T021 passes
-- [ ] T026 [US2] Extend reconciliation JSON validation and fixture expectations for benchmark identities/order/methodology in `specs/002-postgres-security-migration/contracts/reconciliation-report.schema.json` and `tests/integration/postgres/sqlite-import.test.ts`
-- [ ] T027 [US2] Include observation and benchmark counts in restore fingerprints and smoke assertions in `scripts/db-restore-smoke.sh`
-- [ ] T028 [US2] Run migration deploy, importer dry-run/apply/rerun, and restore-smoke validation against the disposable PostgreSQL service using `specs/004-market-data-hydration/quickstart.md`
+- [x] T022 [US2] Implement pure legacy-setting projection into normalized benchmark definitions in `src/services/migration/legacy-benchmarks.ts` until T019 passes
+- [x] T023 [US2] Add benchmark definitions to source/target snapshots, ownership checks, fingerprints, and verified reconciliation in `scripts/reconcile-migration.ts` and `src/services/migration/reconciliation-report.ts`
+- [x] T024 [US2] Insert normalized benchmark definitions transactionally and idempotently in `scripts/migrate-sqlite-to-postgres.ts` until T020 passes
+- [x] T025 [US2] Add an idempotent versioned production backfill in `prisma/migrations/20260827090000_restore_legacy_benchmarks/migration.sql` until T021 passes
+- [x] T026 [US2] Extend reconciliation JSON validation and fixture expectations for benchmark identities/order/methodology in `specs/002-postgres-security-migration/contracts/reconciliation-report.schema.json` and `tests/integration/postgres/sqlite-import.test.ts`
+- [x] T027 [US2] Include observation and benchmark counts in restore fingerprints and smoke assertions in `scripts/db-restore-smoke.sh`
+- [x] T028 [US2] Run migration deploy, importer dry-run/apply/rerun, and restore-smoke validation against the disposable PostgreSQL service using `specs/004-market-data-hydration/quickstart.md`
 
 **Checkpoint**: All saved pure alternatives are first-class, hydrated, and independently
 reconcilable; real DRIP and cash dividends remain excluded from them.
@@ -110,16 +110,16 @@ no substituted numeric value.
 
 ### Tests for User Story 3
 
-- [ ] T029 [P] [US3] Write failing typed missing-price and missing-FX propagation tests, including `pair: USDTRY`, in `tests/unit/domain/portfolio/observation-error.test.ts`, `tests/unit/domain/portfolio/portfolio.test.ts`, and `tests/unit/domain/portfolio/benchmark.test.ts`
-- [ ] T030 [P] [US3] Write failing retained-data continuity, structured observation 422 `qualityIssues`, and distinct date-validation 422 contract tests in `tests/contract/portfolio-route.test.ts` and `tests/contract/portfolio-timeseries-route.test.ts`
-- [ ] T031 [P] [US3] Write a failing dashboard error-state component test for the localized missing instrument/date message in `tests/components/dashboard/dashboard-shell.test.tsx`
+- [x] T029 [P] [US3] Write failing typed missing-price and missing-FX propagation tests, including `pair: USDTRY`, in `tests/unit/domain/portfolio/observation-error.test.ts`, `tests/unit/domain/portfolio/portfolio.test.ts`, and `tests/unit/domain/portfolio/benchmark.test.ts`
+- [x] T030 [P] [US3] Write failing retained-data continuity, structured observation 422 `qualityIssues`, and distinct date-validation 422 contract tests in `tests/contract/portfolio-route.test.ts` and `tests/contract/portfolio-timeseries-route.test.ts`
+- [x] T031 [P] [US3] Write a failing dashboard error-state component test for the localized missing instrument/date message in `tests/components/dashboard/dashboard-shell.test.tsx`
 
 ### Implementation for User Story 3
 
-- [ ] T032 [US3] Implement `UnavailableObservationError`, add FX-pair context to `QualityIssue`, and replace missing-observation `TypeError` paths without changing the ten-day selection rule in `src/domain/portfolio/observation-error.ts`, `src/domain/portfolio/quality.ts`, `src/domain/portfolio/portfolio.ts`, and `src/domain/portfolio/benchmark.ts` until T029 passes
-- [ ] T033 [US3] Return sanitized structured quality issues for typed observation failures while retaining generic handling for unexpected faults in `src/app/api/portfolio/route.ts` and `src/app/api/portfolio/timeseries/route.ts` until T030 passes
-- [ ] T034 [US3] Preserve the API's localized error through `ApiError` and render the specific message with retry guidance in `src/lib/api/client.ts`, `src/components/dashboard/dashboard-shell.tsx`, and `src/components/dashboard/data-region-state.tsx` until T031 passes
-- [ ] T035 [US3] Run provider-disabled retained/missing scenarios and desktop/mobile error-state acceptance checks from `specs/004-market-data-hydration/quickstart.md`
+- [x] T032 [US3] Implement `UnavailableObservationError`, add FX-pair context to `QualityIssue`, and replace missing-observation `TypeError` paths without changing the ten-day selection rule in `src/domain/portfolio/observation-error.ts`, `src/domain/portfolio/quality.ts`, `src/domain/portfolio/portfolio.ts`, and `src/domain/portfolio/benchmark.ts` until T029 passes
+- [x] T033 [US3] Return sanitized structured quality issues for typed observation failures while retaining generic handling for unexpected faults in `src/app/api/portfolio/route.ts` and `src/app/api/portfolio/timeseries/route.ts` until T030 passes
+- [x] T034 [US3] Preserve the API's localized error through `ApiError` and render the specific message with retry guidance in `src/lib/api/client.ts`, `src/components/dashboard/dashboard-shell.tsx`, and `src/components/dashboard/data-region-state.tsx` until T031 passes
+- [x] T035 [US3] Run provider-disabled retained/missing scenarios and desktop/mobile error-state acceptance checks from `specs/004-market-data-hydration/quickstart.md`
 
 **Checkpoint**: All three user stories are functional; unavailable data is explicit and no fallback
 financial value is invented.
@@ -131,10 +131,10 @@ financial value is invented.
 **Purpose**: Complete documentation, full quality gates, reversible deployment, hydration, and
 owner-visible acceptance.
 
-- [ ] T036 [P] Document refresh timing, observation inspection, provider failure diagnosis, and safe manual retry in `docs/runbooks/market-data-refresh.md`
-- [ ] T037 [P] Update production cutover and rollback steps for benchmark backfill and observation hydration in `docs/runbooks/production-cutover.md`
-- [ ] T038 Run `speckit-analyze` and resolve all critical cross-artifact inconsistencies in `specs/004-market-data-hydration/spec.md`, `plan.md`, and `tasks.md`
-- [ ] T039 Run fresh `npm test`, `npm run lint`, `npm run typecheck`, and `npm run build`, recording exact commands and outcomes in `specs/004-market-data-hydration/quickstart.md`
+- [x] T036 [P] Document refresh timing, observation inspection, provider failure diagnosis, and safe manual retry in `docs/runbooks/market-data-refresh.md`
+- [x] T037 [P] Update production cutover and rollback steps for benchmark backfill and observation hydration in `docs/runbooks/production-cutover.md`
+- [x] T038 Run `speckit-analyze` and resolve all critical cross-artifact inconsistencies in `specs/004-market-data-hydration/spec.md`, `plan.md`, and `tasks.md`
+- [x] T039 Run fresh `npm test`, `npm run lint`, `npm run typecheck`, and `npm run build`, recording exact commands and outcomes in `specs/004-market-data-hydration/quickstart.md`
 - [ ] T040 Create and checksum a new pre-change PostgreSQL dump, preserve current image/commit/SQLite evidence, and record rollback inputs in `docs/runbooks/production-cutover.md`
 - [ ] T041 Deploy the versioned migration and application image, then verify container health, private app binding, loopback-only `127.0.0.1:55437`, and refused non-loopback DB access with `scripts/network-smoke.sh`
 - [ ] T042 Perform authenticated production hydration and verify 200 responses, BALI/SPYI plus 11 benchmark coverage, USD/TRY coverage, benchmark order, dividends, and byte-equivalent same-day repeat output against `specs/004-market-data-hydration/quickstart.md`

@@ -53,7 +53,12 @@ export function DataRegionState({
     <Alert variant={state === "error" ? "destructive" : "default"} role="status">
       <Icon />
       <AlertTitle>{item.title}</AlertTitle>
-      <AlertDescription>{description ?? item.description}</AlertDescription>
+      <AlertDescription>
+        <p>{description ?? item.description}</p>
+        {state === "error" && description
+          ? <p>Veri kaynağını kontrol edip yeniden deneyin.</p>
+          : null}
+      </AlertDescription>
     </Alert>
   )
 }

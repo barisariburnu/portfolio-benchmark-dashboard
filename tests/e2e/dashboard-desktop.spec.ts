@@ -20,3 +20,28 @@ test("focused desktop overview exposes trusted KPIs, dividend detail, and pure b
   await expect(page.getByRole("heading", { name: "Saf Alternatifler", exact: true })).toBeVisible()
   await expect(page.getByText(/Düzeltilmiş kapanış/)).toBeVisible()
 })
+
+test("desktop error state names a missing instrument and date without a fabricated value", async ({ page }) => {
+  await page.route("**/api/portfolio", async (route) => {
+    await route.fulfill({
+      contentType: "application/json",
+      status: 422,
+      body: JSON.stringify({
+        error: "Gerekli piyasa veya kur verisi bulunamadı.",
+        qualityIssues: [{
+          code: "MISSING_PRICE",
+          message: "No permitted observation is available for BALI on 2025-01-03",
+          requestedDate: "2025-01-03",
+          symbol: "BALI",
+        }],
+      }),
+    })
+  })
+
+  await loginPortfolioOwner(page)
+
+  await expect(page.getByText("Veriler yüklenemedi")).toBeVisible()
+  await expect(page.getByText(/BALI için 3 Ocak 2025 tarihinde/)).toBeVisible()
+  await expect(page.getByText("Veri kaynağını kontrol edip yeniden deneyin.")).toBeVisible()
+  await expect(page.getByText(/^\$?0(?:[.,]0+)?$/)).toHaveCount(0)
+})

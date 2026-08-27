@@ -76,3 +76,43 @@
 
 Rollback remains available through the pre-change dump and previous image. The frozen SQLite copy,
 pre-change dump, current dump, and previous image must not be retired during this feature.
+
+## Validation record
+
+### 2026-08-27 — User Story 3 checkpoint
+
+- `npm run test:contract -- tests/contract/portfolio-route.test.ts tests/contract/portfolio-timeseries-route.test.ts`:
+  5 files and 27 tests passed, including provider-failure continuity and structured missing-data
+  responses.
+- `npm run test:components -- tests/components/dashboard/dashboard-shell.test.tsx tests/components/dashboard/data-region-state.test.tsx`:
+  11 files and 36 tests passed, including localized instrument/date copy and retry guidance.
+- Desktop and mobile Playwright error-state cases passed at 1440×900 and 390×844. Both named the
+  missing subject/date, rendered retry guidance, showed no fabricated zero, and had no mobile page
+  overflow.
+- The transaction correction flow passed after its withdrawal date was fixed to the deterministic
+  fixture date, removing dependence on a not-yet-available current-day market close.
+
+### 2026-08-27 — Spec-kit analysis
+
+- Analyzed 21 functional requirements, 10 success criteria, and 46 tasks against Constitution
+  1.0.0. Critical issues: 0; requirement/task coverage: 100%.
+- Closed the historical-boundary finding by testing and implementing ten-day-aware first/last
+  coverage checks. Partial retained ranges now refresh instead of being treated as complete.
+- Clarified successful-observation traceability through the inspection queries in
+  `docs/runbooks/market-data-refresh.md`; calculation inputs remain fully attributed and
+  fallback/stale selections expose their effective dates through quality issues.
+- Added a PostgreSQL regression proving a provider row with no adjusted close cannot erase a
+  retained adjusted value.
+
+### 2026-08-27 — Full deterministic quality gates
+
+- `npm test`: PASS — 54 files passed, 1 skipped; 207 tests passed, 11 skipped.
+- `npm run lint`: PASS — exit 0 with no errors. ESLint reported three existing Next navigation
+  warnings in `dashboard-header.tsx`, `profile-dialog.tsx`, and `lib/api/client.ts`; no assertion or
+  rule was disabled.
+- `npm run typecheck`: PASS — `tsc --noEmit` reported no errors.
+- `npm run build`: the first run correctly rejected an absent mandatory `DATABASE_URL`. Repeated
+  with the disposable PostgreSQL URL, a build-only 32-byte JWT secret, HTTPS test origin, and
+  registration disabled: PASS — Next 16.3.3 compiled, generated 19 static pages, and prepared the
+  standalone output.
+- `git diff --check`: PASS. Git emitted only the configured Windows LF-to-CRLF notices.

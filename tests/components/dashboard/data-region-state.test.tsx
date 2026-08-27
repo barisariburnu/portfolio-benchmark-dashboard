@@ -22,4 +22,11 @@ describe("DataRegionState", () => {
     expect(screen.queryByText(/^0(?:[,.]0+)?$/)).not.toBeInTheDocument()
     expect(screen.getByText("VTI kapanış verisi bulunamadı.")).toBeInTheDocument()
   })
+
+  it("keeps retry guidance when an error has a specific description", () => {
+    render(<DataRegionState state="error" description="BALI verisi bulunamadı." />)
+
+    expect(screen.getByText("BALI verisi bulunamadı.")).toBeInTheDocument()
+    expect(screen.getByText("Veri kaynağını kontrol edip yeniden deneyin.")).toBeInTheDocument()
+  })
 })

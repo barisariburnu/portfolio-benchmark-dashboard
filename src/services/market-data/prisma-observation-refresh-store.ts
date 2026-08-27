@@ -74,8 +74,11 @@ function marketUpsert(rows: readonly MarketObservation[]): Prisma.Sql {
       id, symbol, "marketDate", source, "closeUSD", "adjustedCloseUSD", freshness, "fetchedAt"
     ) values ${Prisma.join(values)}
     on conflict (symbol, "marketDate", source) do update set
-      "closeUSD" = excluded."closeUSD",
-      "adjustedCloseUSD" = excluded."adjustedCloseUSD",
+      "closeUSD" = coalesce(excluded."closeUSD", "MarketObservation"."closeUSD"),
+      "adjustedCloseUSD" = coalesce(
+        excluded."adjustedCloseUSD",
+        "MarketObservation"."adjustedCloseUSD"
+      ),
       freshness = excluded.freshness,
       "fetchedAt" = excluded."fetchedAt"
   `

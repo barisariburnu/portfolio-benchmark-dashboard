@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server"
 
 import { serializeDecimals } from "@/domain/portfolio/money"
+import {
+  sanitizedObservationIssues,
+  UnavailableObservationError,
+} from "@/domain/portfolio/observation-error"
 import type { MarketDate } from "@/domain/portfolio/types"
 import { getUserFromRequest } from "@/lib/auth"
 import { db } from "@/lib/db"
@@ -45,6 +49,12 @@ export async function GET(request: NextRequest) {
     })
     return NextResponse.json(serializeDecimals(result))
   } catch (error) {
+    if (error instanceof UnavailableObservationError) {
+      return NextResponse.json({
+        error: "Gerekli piyasa veya kur verisi bulunamadı.",
+        qualityIssues: sanitizedObservationIssues(error),
+      }, { status: 422 })
+    }
     console.error("[portfolio] analysis unavailable:", error)
     return NextResponse.json(
       { error: "Gerekli piyasa veya kur verileriyle portföy hesaplanamadı." },

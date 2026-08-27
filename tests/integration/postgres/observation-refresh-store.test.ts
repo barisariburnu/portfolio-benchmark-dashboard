@@ -134,6 +134,21 @@ describe.sequential("Prisma observation refresh store", () => {
       .toEqual(["31.50000000", "32.50000000"])
   })
 
+  it("does not erase a retained adjusted price when a newer provider row omits it", async () => {
+    await store.upsertMarketObservations([
+      market({ marketDate: "2026-08-26", close: "34", adjusted: "33" }),
+    ])
+
+    await store.upsertMarketObservations([
+      market({ marketDate: "2026-08-26", close: "34.5", fetchedAt: "2026-08-28T07:00:00.000Z" }),
+    ])
+
+    const retained = await client.marketObservation.findFirstOrThrow()
+    expect(retained.closeUSD?.toFixed(8)).toBe("34.50000000")
+    expect(retained.adjustedCloseUSD?.toFixed(8)).toBe("33.00000000")
+    expect(retained.fetchedAt.toISOString()).toBe("2026-08-28T07:00:00.000Z")
+  })
+
   it("keeps one row under concurrent conflicting market and FX upserts", async () => {
     await Promise.all([
       store.upsertMarketObservations([market({ marketDate: "2026-08-26", close: "34" })]),

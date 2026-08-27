@@ -146,10 +146,14 @@ describe("ensureObservations", () => {
     const historicalStore = new InMemoryObservationRefreshStore()
     historicalStore.marketStates.set("BALI|yahoo-finance", {
       rowCount: 20,
+      firstMarketDate: "2024-01-02",
+      lastMarketDate: "2025-01-03",
       lastFetchedAt: "2025-01-03T00:01:00.000Z",
     })
     historicalStore.fxStates.set("USDTRY|yahoo-finance", {
       rowCount: 20,
+      firstMarketDate: "2024-01-02",
+      lastMarketDate: "2025-01-03",
       lastFetchedAt: "2025-01-03T00:01:00.000Z",
     })
     const historicalProvider = provider()
@@ -162,6 +166,28 @@ describe("ensureObservations", () => {
 
     expect(historicalProvider.marketHistory).not.toHaveBeenCalled()
     expect(historicalProvider.fxHistory).not.toHaveBeenCalled()
+  })
+
+  it("refreshes retained historical coverage when a range boundary exceeds the date rule", async () => {
+    const store = new InMemoryObservationRefreshStore()
+    store.marketStates.set("BALI|yahoo-finance", {
+      rowCount: 20,
+      firstMarketDate: "2024-02-01",
+      lastMarketDate: "2025-01-03",
+      lastFetchedAt: "2025-01-03T00:01:00.000Z",
+    })
+    store.fxStates.set("USDTRY|yahoo-finance", {
+      rowCount: 20,
+      firstMarketDate: "2024-01-02",
+      lastMarketDate: "2024-12-01",
+      lastFetchedAt: "2025-01-03T00:01:00.000Z",
+    })
+    const source = provider()
+
+    await request({ provider: source, store, asOf: "2025-01-03" })
+
+    expect(source.marketHistory).toHaveBeenCalledOnce()
+    expect(source.fxHistory).toHaveBeenCalledOnce()
   })
 
   it("isolates provider failures and never attempts a destructive replacement", async () => {

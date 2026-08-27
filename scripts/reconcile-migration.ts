@@ -52,6 +52,15 @@ export interface MigrationFxRow {
   rate: string
 }
 
+export interface MigrationBenchmarkRow {
+  id: string
+  userId: string
+  symbol: string
+  displayName: string
+  sortOrder: number
+  methodologyVersion: string
+}
+
 export interface MigrationSnapshot {
   users: MigrationUserRow[]
   settings: MigrationSettingRow[]
@@ -59,6 +68,7 @@ export interface MigrationSnapshot {
   trades: MigrationTradeRow[]
   dividends: MigrationDividendRow[]
   fxObservations: MigrationFxRow[]
+  benchmarkDefinitions: MigrationBenchmarkRow[]
   ownershipValid: boolean
 }
 
@@ -106,6 +116,13 @@ function sampleValues(snapshot: MigrationSnapshot) {
     fxRates: Object.fromEntries(snapshot.fxObservations
       .map((observation) => [`${observation.pair}:${observation.marketDate}:${observation.source}`, observation.rate])
       .sort(([left], [right]) => left.localeCompare(right))),
+    benchmarks: snapshot.benchmarkDefinitions
+      .slice()
+      .sort((left, right) => left.userId.localeCompare(right.userId)
+        || left.sortOrder - right.sortOrder || left.symbol.localeCompare(right.symbol))
+      .map(({ id, userId, symbol, displayName, sortOrder, methodologyVersion }) => ({
+        id, userId, symbol, displayName, sortOrder, methodologyVersion,
+      })),
   }
 }
 
@@ -137,6 +154,8 @@ export function reconcileMigration(input: ReconcileMigrationInput): Reconciliati
       check("commissions.totalUSD", sourceSamples.commissionsUSD, targetSamples.commissionsUSD),
       check("dividends.count", input.source.dividends.length, input.target.dividends.length),
       check("dividends.netUSD", sourceSamples.dividendNetUSD, targetSamples.dividendNetUSD),
+      check("benchmarks.count", input.source.benchmarkDefinitions.length, input.target.benchmarkDefinitions.length),
+      check("benchmarks.definitions", sourceSamples.benchmarks, targetSamples.benchmarks),
       check("positions.openQuantity", sourcePositions, targetPositions),
       check("dashboard.sampleValues", sourceSamples, targetSamples),
     ],

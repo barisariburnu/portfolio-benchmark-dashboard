@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { DashboardShell } from "@/components/dashboard/dashboard-shell"
+import { ApiError } from "@/lib/api/client"
 import { parsePortfolioAnalysis } from "@/lib/api/portfolio-contract"
 import type { DashboardTab } from "@/hooks/use-dashboard-filters"
 
@@ -16,6 +17,8 @@ const analysis = parsePortfolioAnalysis({
   dividends, qualityIssues: [],
 })
 let currentAnalysis = analysis
+let portfolioError: Error | null = null
+let portfolioIsError = false
 
 let activeTab: DashboardTab = "overview"
 const setActiveTab = vi.fn()
@@ -24,7 +27,13 @@ vi.mock("@/hooks/use-dashboard-filters", () => ({
   useDashboardFilters: () => ({ currency: "USD", setCurrency: vi.fn(), activeTab, setActiveTab }),
 }))
 vi.mock("@/hooks/use-portfolio-analysis", () => ({
-  usePortfolioAnalysis: () => ({ data: currentAnalysis, isLoading: false, isError: false, isFetching: false }),
+  usePortfolioAnalysis: () => ({
+    data: portfolioIsError ? undefined : currentAnalysis,
+    error: portfolioError,
+    isLoading: false,
+    isError: portfolioIsError,
+    isFetching: false,
+  }),
   usePortfolioTimeseries: () => ({ isLoading: true, isFetching: false }),
 }))
 vi.mock("@/hooks/use-dividend-summary", () => ({
@@ -39,7 +48,31 @@ function renderShell() {
 }
 
 describe("DashboardShell", () => {
-  beforeEach(() => { activeTab = "overview"; currentAnalysis = analysis; setActiveTab.mockClear() })
+  beforeEach(() => {
+    activeTab = "overview"
+    currentAnalysis = analysis
+    portfolioError = null
+    portfolioIsError = false
+    setActiveTab.mockClear()
+  })
+
+  it("identifies the missing instrument and date with retry guidance", () => {
+    portfolioIsError = true
+    portfolioError = new ApiError("Gerekli piyasa veya kur verisi bulunamadı.", 422, {
+      qualityIssues: [{
+        code: "MISSING_PRICE",
+        message: "No allowed BALI observation",
+        requestedDate: "2025-01-03",
+        symbol: "BALI",
+      }],
+    })
+
+    renderShell()
+
+    expect(screen.getByText("Veriler yüklenemedi")).toBeInTheDocument()
+    expect(screen.getByText(/BALI için 3 Ocak 2025 tarihinde izin verilen piyasa verisi bulunamadı\./)).toBeInTheDocument()
+    expect(screen.getByText(/Veri kaynağını kontrol edip yeniden deneyin\./)).toBeInTheDocument()
+  })
 
   it("exposes all five detail destinations and the valuation date", () => {
     renderShell()

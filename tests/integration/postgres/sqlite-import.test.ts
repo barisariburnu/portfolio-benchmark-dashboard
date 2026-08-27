@@ -28,7 +28,8 @@ async function targetCounts(): Promise<Record<string, number>> {
       (select count(*)::int from "CapitalFlow") as flows,
       (select count(*)::int from "Trade") as trades,
       (select count(*)::int from "DividendEvent") as dividends,
-      (select count(*)::int from "FxObservation") as fx
+      (select count(*)::int from "FxObservation") as fx,
+      (select count(*)::int from "BenchmarkDefinition") as benchmarks
   `)
   return result.rows[0]
 }
@@ -49,7 +50,7 @@ describe.skipIf(!databaseUrl).sequential("transactional SQLite importer", () => 
     expect(result.disposition).toBe("DRY_RUN")
     expect(result.report.status).toBe("VERIFIED")
     expect(result.report.sourceSha256).toMatch(/^[a-f0-9]{64}$/)
-    expect(await targetCounts()).toEqual({ users: 0, settings: 0, flows: 0, trades: 0, dividends: 0, fx: 0 })
+    expect(await targetCounts()).toEqual({ users: 0, settings: 0, flows: 0, trades: 0, dividends: 0, fx: 0, benchmarks: 0 })
   })
 
   it("imports the fixture exactly and treats the same source as idempotent", async () => {
@@ -70,7 +71,27 @@ describe.skipIf(!databaseUrl).sequential("transactional SQLite importer", () => 
     expect(first.report.status).toBe("VERIFIED")
     expect(second.disposition).toBe("ALREADY_PRESENT")
     expect(second.report.status).toBe("VERIFIED")
-    expect(await targetCounts()).toEqual({ users: 1, settings: 2, flows: 2, trades: 3, dividends: 2, fx: 5 })
+    expect(await targetCounts()).toEqual({
+      users: 1, settings: 7, flows: 2, trades: 3, dividends: 2, fx: 5, benchmarks: 3,
+    })
+    const definitions = await pool!.query(`
+      select id, "userId", symbol, "displayName", "sortOrder", "methodologyVersion"
+      from "BenchmarkDefinition" order by "userId", "sortOrder"
+    `)
+    expect(definitions.rows).toEqual([
+      {
+        id: "legacy-benchmark:legacy-user-1:VTI", userId: "legacy-user-1", symbol: "VTI",
+        displayName: "Total US Market", sortOrder: 0, methodologyVersion: "pure-adjusted-close",
+      },
+      {
+        id: "legacy-benchmark:legacy-user-1:QQQ", userId: "legacy-user-1", symbol: "QQQ",
+        displayName: "Nasdaq 100", sortOrder: 1, methodologyVersion: "pure-adjusted-close",
+      },
+      {
+        id: "legacy-benchmark:legacy-user-1:GC=F", userId: "legacy-user-1", symbol: "GC=F",
+        displayName: "Gold Futures", sortOrder: 2, methodologyVersion: "pure-adjusted-close",
+      },
+    ])
   })
 
   it("rejects orphaned legacy ownership and leaves the target empty", async () => {
@@ -88,7 +109,7 @@ describe.skipIf(!databaseUrl).sequential("transactional SQLite importer", () => 
         mode: "apply",
         runId: "fixture-orphan",
       })).rejects.toThrow(/orphan|ownership/i)
-      expect(await targetCounts()).toEqual({ users: 0, settings: 0, flows: 0, trades: 0, dividends: 0, fx: 0 })
+      expect(await targetCounts()).toEqual({ users: 0, settings: 0, flows: 0, trades: 0, dividends: 0, fx: 0, benchmarks: 0 })
     } finally {
       rmSync(directory, { recursive: true, force: true })
     }
@@ -151,7 +172,7 @@ describe.skipIf(!databaseUrl).sequential("transactional SQLite importer", () => 
         mode: "apply",
         runId: "fixture-empty-username",
       })).rejects.toThrow(/username.*empty|normalization/i)
-      expect(await targetCounts()).toEqual({ users: 0, settings: 0, flows: 0, trades: 0, dividends: 0, fx: 0 })
+      expect(await targetCounts()).toEqual({ users: 0, settings: 0, flows: 0, trades: 0, dividends: 0, fx: 0, benchmarks: 0 })
     } finally {
       rmSync(directory, { recursive: true, force: true })
     }
@@ -168,7 +189,7 @@ describe.skipIf(!databaseUrl).sequential("transactional SQLite importer", () => 
       },
     })).rejects.toThrow(/injected pre-commit failure/i)
 
-    expect(await targetCounts()).toEqual({ users: 0, settings: 0, flows: 0, trades: 0, dividends: 0, fx: 0 })
+    expect(await targetCounts()).toEqual({ users: 0, settings: 0, flows: 0, trades: 0, dividends: 0, fx: 0, benchmarks: 0 })
   })
 
   it("rejects legacy dashboard totals that do not reconcile to source fields", async () => {
@@ -186,7 +207,7 @@ describe.skipIf(!databaseUrl).sequential("transactional SQLite importer", () => 
         mode: "apply",
         runId: "fixture-bad-totals",
       })).rejects.toThrow(/totalUSD|dashboard total/i)
-      expect(await targetCounts()).toEqual({ users: 0, settings: 0, flows: 0, trades: 0, dividends: 0, fx: 0 })
+      expect(await targetCounts()).toEqual({ users: 0, settings: 0, flows: 0, trades: 0, dividends: 0, fx: 0, benchmarks: 0 })
     } finally {
       rmSync(directory, { recursive: true, force: true })
     }
@@ -221,5 +242,43 @@ describe.skipIf(!databaseUrl).sequential("transactional SQLite importer", () => 
       mode: "apply",
       runId: "fixture-identity-second",
     })).rejects.toThrow(/target.*empty|same completed import/i)
+  })
+
+  it("keeps projected benchmark ownership isolated for multiple legacy users", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "portfolio-benchmark-owners-"))
+    const sourcePath = join(directory, "legacy-benchmark-owners.db")
+    copyFileSync(fixturePath, sourcePath)
+    const sqlite = new Database(sourcePath)
+    sqlite.prepare(`
+      insert into "User" (id, username, password, "displayName", "createdAt", "updatedAt")
+      select 'legacy-user-2', 'second-owner', password, 'Second Owner', "createdAt", "updatedAt"
+      from "User" where id = 'legacy-user-1'
+    `).run()
+    sqlite.prepare(`
+      insert into "Setting" (id, key, value, "updatedAt", "userId")
+      select 'legacy-user-2-benchmark', 'benchmark_symbol', 'SCHD', "updatedAt", 'legacy-user-2'
+      from "User" where id = 'legacy-user-1'
+    `).run()
+    sqlite.close()
+
+    try {
+      await migrateLegacySqlite({
+        sourcePath,
+        databaseUrl: databaseUrl!,
+        mode: "apply",
+        runId: "fixture-benchmark-owners",
+      })
+      const result = await pool!.query(`
+        select "userId", symbol from "BenchmarkDefinition" order by "userId", "sortOrder"
+      `)
+      expect(result.rows).toEqual([
+        { userId: "legacy-user-1", symbol: "VTI" },
+        { userId: "legacy-user-1", symbol: "QQQ" },
+        { userId: "legacy-user-1", symbol: "GC=F" },
+        { userId: "legacy-user-2", symbol: "SCHD" },
+      ])
+    } finally {
+      rmSync(directory, { recursive: true, force: true })
+    }
   })
 })

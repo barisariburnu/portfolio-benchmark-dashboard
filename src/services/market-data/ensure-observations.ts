@@ -47,13 +47,36 @@ function wasFetchedOn(lastFetchedAt: string | undefined, marketDate: MarketDate)
     && fetchedAt.toISOString().slice(0, 10) === marketDate
 }
 
+function marketDay(value: MarketDate): number {
+  const parsed = new Date(`${value}T00:00:00.000Z`)
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
+    throw new TypeError(`Invalid market date: ${value}`)
+  }
+  return Math.floor(parsed.getTime() / 86_400_000)
+}
+
+function hasBoundaryCoverage(
+  state: ObservationRefreshState,
+  fromDate: MarketDate,
+  throughDate: MarketDate,
+): boolean {
+  if (!state.firstMarketDate || !state.lastMarketDate) return false
+  const firstDistance = marketDay(state.firstMarketDate) - marketDay(fromDate)
+  const lastDistance = marketDay(throughDate) - marketDay(state.lastMarketDate)
+  return firstDistance >= 0 && firstDistance <= 10
+    && lastDistance >= 0 && lastDistance <= 10
+}
+
 function needsRefresh(
   state: ObservationRefreshState,
   isCurrentValuation: boolean,
   today: MarketDate,
+  fromDate: MarketDate,
+  throughDate: MarketDate,
 ): boolean {
-  return state.rowCount === 0
-    || (isCurrentValuation && !wasFetchedOn(state.lastFetchedAt, today))
+  if (state.rowCount === 0) return true
+  if (isCurrentValuation) return !wasFetchedOn(state.lastFetchedAt, today)
+  return !hasBoundaryCoverage(state, fromDate, throughDate)
 }
 
 function failure(
@@ -82,7 +105,7 @@ async function refreshMarket(
     return { status: "failed", failure: failure("MARKET", symbol, "PERSISTENCE_ERROR") }
   }
 
-  if (!needsRefresh(state, input.asOf === today, today)) {
+  if (!needsRefresh(state, input.asOf === today, today, input.fromDate, input.asOf)) {
     return { status: "skipped", symbol }
   }
 
@@ -127,7 +150,9 @@ async function refreshFx(
     return { status: "failed", failure: failure("FX", "USDTRY", "PERSISTENCE_ERROR") }
   }
 
-  if (!needsRefresh(state, input.asOf === today, today)) return { status: "skipped" }
+  if (!needsRefresh(state, input.asOf === today, today, input.fromDate, input.asOf)) {
+    return { status: "skipped" }
+  }
 
   let observations
   try {

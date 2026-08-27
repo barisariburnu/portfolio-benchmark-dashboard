@@ -82,7 +82,9 @@ counts as (
     (select count(*) from "CapitalFlow") as flows,
     (select count(*) from "Trade") as trades,
     (select count(*) from "DividendEvent") as dividends,
-    (select count(*) from "BenchmarkDefinition") as benchmarks
+    (select count(*) from "BenchmarkDefinition") as benchmarks,
+    (select count(*) from "MarketObservation") as market_observations,
+    (select count(*) from "FxObservation") as fx_observations
 ), totals as (
   select
     coalesce((select sum("amountUSD") from "CapitalFlow"), 0) as flow_usd,

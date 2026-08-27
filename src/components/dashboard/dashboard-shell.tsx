@@ -18,7 +18,7 @@ import { EventDialog } from "@/components/events/event-dialog"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { dashboardQueryKeys } from "@/lib/api/client"
+import { apiErrorDescription, dashboardQueryKeys } from "@/lib/api/client"
 import { useDashboardFilters, type DashboardTab } from "@/hooks/use-dashboard-filters"
 import { useDividendSummary, type DividendFilters } from "@/hooks/use-dividend-summary"
 import { usePortfolioAnalysis, usePortfolioTimeseries } from "@/hooks/use-portfolio-analysis"
@@ -55,7 +55,7 @@ export function DashboardShell() {
 
   if (portfolioQuery.isLoading) return <DashboardSkeleton />
   if (portfolioQuery.isError || !portfolioQuery.data) {
-    return <main className="mx-auto flex min-h-screen w-full max-w-3xl items-center px-4"><DataRegionState description={portfolioQuery.error instanceof Error ? portfolioQuery.error.message : undefined} state="error" /></main>
+    return <main className="mx-auto flex min-h-screen w-full max-w-3xl items-center px-4"><DataRegionState description={apiErrorDescription(portfolioQuery.error)} state="error" /></main>
   }
   const analysis = portfolioQuery.data
   const hasDividendFilters = Boolean(dividendFilters.from || dividendFilters.to || dividendFilters.symbol || (dividendFilters.kind && dividendFilters.kind !== "ALL"))

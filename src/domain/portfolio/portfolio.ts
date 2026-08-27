@@ -2,6 +2,7 @@ import Decimal from "decimal.js"
 
 import { buildLotLedger } from "./lots"
 import { FINANCIAL_SCALE, price, quantity, storedMoney, storedPrice } from "./money"
+import { UnavailableObservationError } from "./observation-error"
 import { selectObservation, type QualityIssue } from "./quality"
 import type {
   CapitalFlow,
@@ -150,7 +151,7 @@ export function calculateRealPortfolio(input: CalculateRealPortfolioInput): Real
 
     qualityIssues.push(...selected.qualityIssues)
     if (selected.status === "unavailable") {
-      throw new TypeError(`Current value is unavailable because ${symbol} has no permitted price`)
+      throw new UnavailableObservationError(selected.qualityIssues)
     }
 
     const totalQuantity = lots.reduce(
@@ -192,19 +193,18 @@ export function calculateRealPortfolio(input: CalculateRealPortfolioInput): Real
   const gainUSD = storedMoney(valueUSD.minus(netContributedUSD))
 
   let netContributedTRYValue = new Decimal(0)
-  let historicalFxComplete = true
   for (const flow of input.capitalFlows.filter((event) => event.marketDate <= input.asOf)) {
     const selected = selectObservation({
       mode: "EVENT",
       requestedDate: flow.marketDate,
       observations: input.fxObservations,
       missingCode: "MISSING_FX",
+      pair: "USDTRY",
     })
     qualityIssues.push(...selected.qualityIssues)
 
     if (selected.status === "unavailable") {
-      historicalFxComplete = false
-      continue
+      throw new UnavailableObservationError(selected.qualityIssues)
     }
 
     const translated = flow.amountUSD.times(selected.observation.rate)
@@ -218,24 +218,22 @@ export function calculateRealPortfolio(input: CalculateRealPortfolioInput): Real
     requestedDate: input.asOf,
     observations: input.fxObservations,
     missingCode: "MISSING_FX",
+    pair: "USDTRY",
   })
   qualityIssues.push(...currentFx.qualityIssues)
+  if (currentFx.status === "unavailable") {
+    throw new UnavailableObservationError(currentFx.qualityIssues)
+  }
 
-  const netContributedTRY = historicalFxComplete
-    ? storedMoney(netContributedTRYValue)
-    : undefined
-  const valueTRY = currentFx.status === "available"
-    ? storedMoney(valueUSD.times(currentFx.observation.rate))
-    : undefined
+  const netContributedTRY = storedMoney(netContributedTRYValue)
+  const valueTRY = storedMoney(valueUSD.times(currentFx.observation.rate))
   const gainTRY = netContributedTRY && valueTRY
     ? storedMoney(valueTRY.minus(netContributedTRY))
     : undefined
-  const translatedPositions = currentFx.status === "available"
-    ? allocatedPositions.map((position) => ({
-        ...position,
-        valueTRY: storedMoney(position.valueUSD.times(currentFx.observation.rate)),
-      }))
-    : allocatedPositions
+  const translatedPositions = allocatedPositions.map((position) => ({
+    ...position,
+    valueTRY: storedMoney(position.valueUSD.times(currentFx.observation.rate)),
+  }))
 
   return {
     asOf: input.asOf,

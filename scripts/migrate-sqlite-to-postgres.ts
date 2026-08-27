@@ -8,6 +8,10 @@ import { Pool, type PoolClient } from "pg"
 
 import { assertReconciliationReport } from "../src/services/migration/reconciliation-report"
 import {
+  projectLegacyBenchmarks,
+  type ProjectedLegacyBenchmark,
+} from "../src/services/migration/legacy-benchmarks"
+import {
   type MigrationSnapshot,
   reconcileMigration,
 } from "./reconcile-migration"
@@ -120,6 +124,7 @@ interface NormalizedLegacySource {
   trades: NormalizedTrade[]
   dividends: NormalizedDividend[]
   fxObservations: NormalizedFxObservation[]
+  benchmarkDefinitions: ProjectedLegacyBenchmark[]
   transactionCount: number
 }
 
@@ -329,6 +334,7 @@ function readAndNormalizeSource(sourcePath: string): NormalizedLegacySource {
       trades,
       dividends,
       fxObservations: [...fxByDate.values()].sort((left, right) => left.marketDate.localeCompare(right.marketDate)),
+      benchmarkDefinitions: projectLegacyBenchmarks(normalizedSettings),
       transactionCount: transactions.length,
     }
   } finally {
@@ -350,6 +356,9 @@ function sourceSnapshot(source: NormalizedLegacySource): MigrationSnapshot {
     fxObservations: source.fxObservations.map(({ id, pair, marketDate, source: observationSource, rate }) => ({
       id, pair, marketDate, source: observationSource, rate,
     })),
+    benchmarkDefinitions: source.benchmarkDefinitions.map(({
+      id, userId, symbol, displayName, sortOrder, methodologyVersion,
+    }) => ({ id, userId, symbol, displayName, sortOrder, methodologyVersion })),
     ownershipValid: true,
   }
 }
@@ -361,6 +370,10 @@ async function targetSnapshot(client: PoolClient): Promise<MigrationSnapshot> {
   const trades = await client.query(`select id, "userId", kind::text, symbol, quantity::text, "commissionUSD"::text as "commissionUSD", "capitalFlowId" from "Trade" order by id`)
   const dividends = await client.query(`select id, "userId", kind::text, symbol, "netUSD"::text as "netUSD", "reinvestedQuantity"::text as "reinvestedQuantity" from "DividendEvent" order by id`)
   const fxObservations = await client.query(`select id, pair, "marketDate"::text as "marketDate", source, rate::text from "FxObservation" order by id`)
+  const benchmarkDefinitions = await client.query(`
+    select id, "userId", symbol, "displayName", "sortOrder", "methodologyVersion"
+    from "BenchmarkDefinition" order by "userId", "sortOrder", symbol
+  `)
   const ownership = await client.query(`
       select not exists (
         select 1 from "Setting" s left join "User" u on u.id = s."userId" where u.id is null
@@ -370,6 +383,8 @@ async function targetSnapshot(client: PoolClient): Promise<MigrationSnapshot> {
         select 1 from "Trade" t left join "User" u on u.id = t."userId" where u.id is null
         union all
         select 1 from "DividendEvent" d left join "User" u on u.id = d."userId" where u.id is null
+        union all
+        select 1 from "BenchmarkDefinition" b left join "User" u on u.id = b."userId" where u.id is null
       ) as valid
     `)
   return {
@@ -379,13 +394,15 @@ async function targetSnapshot(client: PoolClient): Promise<MigrationSnapshot> {
     trades: trades.rows,
     dividends: dividends.rows,
     fxObservations: fxObservations.rows,
+    benchmarkDefinitions: benchmarkDefinitions.rows,
     ownershipValid: ownership.rows[0].valid,
   }
 }
 
 function targetIsEmpty(snapshot: MigrationSnapshot): boolean {
   return snapshot.users.length + snapshot.settings.length + snapshot.capitalFlows.length
-    + snapshot.trades.length + snapshot.dividends.length + snapshot.fxObservations.length === 0
+    + snapshot.trades.length + snapshot.dividends.length + snapshot.fxObservations.length
+    + snapshot.benchmarkDefinitions.length === 0
 }
 
 function hasSameImportedIdentities(source: MigrationSnapshot, target: MigrationSnapshot): boolean {
@@ -397,6 +414,7 @@ function hasSameImportedIdentities(source: MigrationSnapshot, target: MigrationS
     trades: ids(source.trades),
     dividends: ids(source.dividends),
     fxObservations: ids(source.fxObservations),
+    benchmarkDefinitions: ids(source.benchmarkDefinitions),
   }) === JSON.stringify({
     users: ids(target.users),
     settings: ids(target.settings),
@@ -404,6 +422,7 @@ function hasSameImportedIdentities(source: MigrationSnapshot, target: MigrationS
     trades: ids(target.trades),
     dividends: ids(target.dividends),
     fxObservations: ids(target.fxObservations),
+    benchmarkDefinitions: ids(target.benchmarkDefinitions),
   })
 }
 
@@ -437,6 +456,17 @@ async function insertSource(client: PoolClient, source: NormalizedLegacySource):
     await client.query(`
       insert into "Setting" (id, "userId", key, value, "updatedAt") values ($1, $2, $3, $4, $5)
     `, [setting.id, setting.userId, setting.key, setting.value, setting.updatedAtIso])
+  }
+  for (const definition of source.benchmarkDefinitions) {
+    await client.query(`
+      insert into "BenchmarkDefinition" (
+        id, "userId", symbol, "displayName", "sortOrder", "methodologyVersion", "createdAt", "updatedAt"
+      ) values ($1, $2, $3, $4, $5, $6, $7, $8)
+    `, [
+      definition.id, definition.userId, definition.symbol, definition.displayName,
+      definition.sortOrder, definition.methodologyVersion,
+      definition.createdAtIso, definition.updatedAtIso,
+    ])
   }
   for (const flow of source.capitalFlows) {
     await client.query(`

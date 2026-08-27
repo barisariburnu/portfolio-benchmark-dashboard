@@ -16,6 +16,9 @@ freeze, and retain the prior release until acceptance.
   and restore suites from the feature quickstart. Any unexplained failure blocks cutover.
 - Confirm free disk space is sufficient for the frozen SQLite copy, PostgreSQL import, two dumps,
   and temporary restore database.
+- Record the current `BenchmarkDefinition`, `MarketObservation`, and `FxObservation` counts plus
+  ordered benchmark ownership before any migration. A zero observation count is expected only
+  before the first hydration and must not be treated as successful post-cutover evidence.
 
 ## 2. Freeze and protect the source
 
@@ -40,6 +43,22 @@ freeze, and retain the prior release until acceptance.
 6. Restore that dump into a separately named empty database using the restore runbook. Require
    `RESTORE_STATUS=VERIFIED`, then remove only that temporary database.
 
+## 3a. Benchmark backfill and first hydration
+
+1. Apply the committed benchmark-backfill migration once. Verify exactly 11 distinct definitions
+   for the owner, their saved order and names, and the `pure-adjusted-close` methodology. Apply the
+   migration a second time and require zero additional rows.
+2. Start the new application image, authenticate through the public HTTPS origin, then read
+   `/api/portfolio` and `/api/portfolio/timeseries` once. Allow up to 15 seconds for first hydration.
+3. Require HTTP 200 and retained coverage for BALI, SPYI, all 11 benchmark symbols, and USD/TRY.
+   Inspect source, market date, freshness, and fetch time using the market refresh runbook.
+4. Capture response bodies and observation counts/max fetch times without cookies. Repeat both
+   reads on the same UTC day. Require byte-equivalent bodies and unchanged counts/fetch times.
+5. Reconcile lifetime and year-to-date dividends before and after hydration. Benchmark hydration
+   must not transfer real-portfolio cash or DRIP dividends into the pure alternatives.
+6. Any missing benchmark, changed order, invented zero/fallback value, duplicate row, or owner
+   mismatch blocks acceptance and triggers rollback.
+
 ## 4. Application smoke and owner acceptance
 
 - Start the new image behind the existing HTTPS proxy. Confirm container health within 60 seconds.
@@ -48,6 +67,9 @@ freeze, and retain the prior release until acceptance.
 - On desktop and mobile widths, verify dashboard totals, USD/TRY view, positions, transactions,
   lifetime/YTD dividends, benchmark methodology disclosure, chart gaps/freshness, and add/edit flows.
 - Confirm DBeaver works only through the SSH tunnel to `127.0.0.1:55437`.
+- Run `scripts/network-smoke.sh` with the host's non-loopback address and require both the private
+  application bind and loopback PostgreSQL checks to pass while the non-loopback DB probe is
+  refused.
 - Present the reconciliation evidence and representative pre/post monetary values to the owner.
   Keep the write freeze until explicit acceptance.
 
@@ -68,8 +90,10 @@ unhealthy startup, or an owner rejection. Target elapsed time is under 15 minute
 1. Re-enable the write freeze and record the failure and UTC rollback start.
 2. Stop the new application container; do not delete its PostgreSQL volume. Create and checksum a
    failure-state PostgreSQL dump when the database is healthy enough.
-3. Restore the previous Compose/image references and the exact frozen SQLite source path. Verify the
-   SQLite checksum before starting the prior release.
+3. Restore the previous Compose/image references. If the prior release used PostgreSQL, restore the
+   exact pre-change dump into the preserved target according to the database restore runbook. If it
+   used SQLite, restore the exact frozen SQLite source path. Verify the selected checksum before
+   starting the prior release.
 4. Start the prior application behind the same proxy and smoke login, portfolio totals, transactions,
    dividends, and one representative benchmark without accepting writes first.
 5. When the owner confirms the prior state, reopen writes. Record the rollback finish time and prove

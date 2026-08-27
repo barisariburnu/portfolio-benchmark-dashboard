@@ -15,6 +15,7 @@ export interface QualityIssue {
   requestedDate: string
   effectiveDate?: string
   symbol?: string
+  pair?: "USDTRY"
 }
 
 export interface DatedObservation {
@@ -28,6 +29,7 @@ export interface SelectObservationInput<Observation extends DatedObservation> {
   observations: readonly Observation[]
   missingCode: Extract<QualityIssueCode, "MISSING_PRICE" | "MISSING_FX" | "UNSUPPORTED_TOTAL_RETURN">
   symbol?: string
+  pair?: "USDTRY"
   maxDistanceDays?: number
 }
 
@@ -73,13 +75,16 @@ function missingIssue(
   requestedDate: string,
   code: SelectObservationInput<DatedObservation>["missingCode"],
   symbol?: string,
+  pair?: "USDTRY",
 ): QualityIssue {
-  const subject = symbol ? ` for ${symbol}` : ""
+  const subjectValue = symbol ?? pair
+  const subject = subjectValue ? ` for ${subjectValue}` : ""
   return {
     code,
     message: `No permitted observation is available${subject} on ${requestedDate}`,
     requestedDate,
     ...(symbol ? { symbol } : {}),
+    ...(pair ? { pair } : {}),
   }
 }
 
@@ -109,7 +114,7 @@ export function selectObservation<Observation extends DatedObservation>(
     return {
       status: "unavailable",
       requestedDate: input.requestedDate,
-      qualityIssues: [missingIssue(input.requestedDate, input.missingCode, input.symbol)],
+      qualityIssues: [missingIssue(input.requestedDate, input.missingCode, input.symbol, input.pair)],
     }
   }
 
@@ -128,6 +133,7 @@ export function selectObservation<Observation extends DatedObservation>(
       requestedDate: input.requestedDate,
       effectiveDate: selected.observation.marketDate,
       ...(input.symbol ? { symbol: input.symbol } : {}),
+      ...(input.pair ? { pair: input.pair } : {}),
     })
   }
 
@@ -138,6 +144,7 @@ export function selectObservation<Observation extends DatedObservation>(
       requestedDate: input.requestedDate,
       effectiveDate: selected.observation.marketDate,
       ...(input.symbol ? { symbol: input.symbol } : {}),
+      ...(input.pair ? { pair: input.pair } : {}),
     })
   }
 

@@ -43,6 +43,7 @@ vi.mock("@/services/market-data/ensure-observations", () => ({
 }))
 
 import { GET } from "@/app/api/portfolio/timeseries/route"
+import { UnavailableObservationError } from "@/domain/portfolio/observation-error"
 
 describe("GET /api/portfolio/timeseries", () => {
   beforeEach(() => {
@@ -111,5 +112,45 @@ describe("GET /api/portfolio/timeseries", () => {
     expect(mocks.ensure).not.toHaveBeenCalled()
     expect(mocks.listMarket).not.toHaveBeenCalled()
     expect(mocks.listFx).not.toHaveBeenCalled()
+  })
+
+  it("continues from retained observations after a provider refresh failure", async () => {
+    mocks.ensure.mockResolvedValue({
+      refreshedSymbols: [], skippedSymbols: [], fxStatus: "failed",
+      failures: [{ kind: "FX", subject: "USDTRY", category: "PROVIDER_ERROR" }],
+    })
+
+    const response = await GET(new NextRequest(
+      "https://portfolio.example/api/portfolio/timeseries?asOf=2025-01-03",
+    ))
+
+    expect(response.status).toBe(200)
+    expect(mocks.buildSeries).toHaveBeenCalledOnce()
+  })
+
+  it("returns sanitized structured issues for unavailable observations", async () => {
+    mocks.buildSeries.mockImplementation(() => {
+      throw new UnavailableObservationError([{
+        code: "MISSING_PRICE",
+        message: "No permitted observation is available for BALI on 2025-01-03",
+        requestedDate: "2025-01-03",
+        symbol: "BALI",
+      }])
+    })
+
+    const response = await GET(new NextRequest(
+      "https://portfolio.example/api/portfolio/timeseries?asOf=2025-01-03",
+    ))
+
+    expect(response.status).toBe(422)
+    expect(await response.json()).toEqual({
+      error: "Gerekli piyasa veya kur verisi bulunamadı.",
+      qualityIssues: [{
+        code: "MISSING_PRICE",
+        message: "No permitted observation is available for BALI on 2025-01-03",
+        requestedDate: "2025-01-03",
+        symbol: "BALI",
+      }],
+    })
   })
 })

@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server"
 
 import { serializeDecimals } from "@/domain/portfolio/money"
+import {
+  sanitizedObservationIssues,
+  UnavailableObservationError,
+} from "@/domain/portfolio/observation-error"
 import { getUserFromRequest } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { marketDateSchema } from "@/app/api/source-event-schemas"
@@ -65,6 +69,12 @@ export async function GET(request: NextRequest) {
     })
     return NextResponse.json(serializeDecimals(series))
   } catch (error) {
+    if (error instanceof UnavailableObservationError) {
+      return NextResponse.json({
+        error: "Gerekli piyasa veya kur verisi bulunamadı.",
+        qualityIssues: sanitizedObservationIssues(error),
+      }, { status: 422 })
+    }
     console.error("[timeseries] analysis unavailable:", error)
     return NextResponse.json({ error: "Performans serisi oluşturulamadı." }, { status: 422 })
   }

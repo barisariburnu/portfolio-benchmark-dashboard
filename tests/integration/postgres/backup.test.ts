@@ -145,6 +145,11 @@ describe.sequential("PostgreSQL backup and restore operations", () => {
       })
       expect(output).toContain("RESTORE_STATUS=VERIFIED")
 
+      const restoreScript = readFileSync(resolve("scripts/db-restore-smoke.sh"), "utf8")
+      expect(restoreScript).toMatch(/count\(\*\).*"BenchmarkDefinition"/)
+      expect(restoreScript).toMatch(/count\(\*\).*"MarketObservation"/)
+      expect(restoreScript).toMatch(/count\(\*\).*"FxObservation"/)
+
       const restoredUrl = new URL(databaseUrl)
       restoredUrl.pathname = `/${databaseName}`
       restoredUrl.search = ""
@@ -152,6 +157,24 @@ describe.sequential("PostgreSQL backup and restore operations", () => {
       try {
         const tables = await restored.query(`select count(*)::int as count from information_schema.tables where table_schema = 'public'`)
         expect(tables.rows[0].count).toBeGreaterThan(0)
+        const restoredReferenceCounts = await restored.query(`
+          select
+            (select count(*)::int from "BenchmarkDefinition") as benchmarks,
+            (select count(*)::int from "MarketObservation") as market_observations,
+            (select count(*)::int from "FxObservation") as fx_observations
+        `)
+        const source = new Pool({ connectionString: databaseUrl })
+        try {
+          const sourceReferenceCounts = await source.query(`
+            select
+              (select count(*)::int from "BenchmarkDefinition") as benchmarks,
+              (select count(*)::int from "MarketObservation") as market_observations,
+              (select count(*)::int from "FxObservation") as fx_observations
+          `)
+          expect(restoredReferenceCounts.rows[0]).toEqual(sourceReferenceCounts.rows[0])
+        } finally {
+          await source.end()
+        }
       } finally {
         await restored.end()
       }

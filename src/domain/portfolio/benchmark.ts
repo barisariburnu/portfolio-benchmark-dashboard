@@ -1,6 +1,7 @@
 import Decimal from "decimal.js"
 
 import { money, storedMoney } from "./money"
+import { UnavailableObservationError } from "./observation-error"
 import { selectObservation, type QualityIssue } from "./quality"
 import type {
   CapitalFlow,
@@ -23,16 +24,6 @@ export class BenchmarkWithdrawalError extends RangeError {
     this.flowId = flowId
     this.requestedUSD = requested
     this.availableUSD = available
-  }
-}
-
-export class BenchmarkDataUnavailableError extends Error {
-  readonly qualityIssues: readonly QualityIssue[]
-
-  constructor(symbol: string, qualityIssues: readonly QualityIssue[]) {
-    super(`Pure benchmark ${symbol} is unavailable because adjusted-close data is missing`)
-    this.name = "BenchmarkDataUnavailableError"
-    this.qualityIssues = qualityIssues
   }
 }
 
@@ -109,7 +100,7 @@ export function simulatePureBenchmark(input: SimulatePureBenchmarkInput): PureBe
     })
     qualityIssues.push(...selected.qualityIssues)
     if (selected.status === "unavailable") {
-      throw new BenchmarkDataUnavailableError(symbol, qualityIssues)
+      throw new UnavailableObservationError(selected.qualityIssues)
     }
 
     effectiveDates[flow.id] = selected.effectiveDate
@@ -146,7 +137,7 @@ export function simulatePureBenchmark(input: SimulatePureBenchmarkInput): PureBe
   })
   qualityIssues.push(...valuationObservation.qualityIssues)
   if (valuationObservation.status === "unavailable") {
-    throw new BenchmarkDataUnavailableError(symbol, qualityIssues)
+    throw new UnavailableObservationError(valuationObservation.qualityIssues)
   }
 
   const valueUSD = storedMoney(units.times(valuationObservation.observation.adjustedCloseUSD))

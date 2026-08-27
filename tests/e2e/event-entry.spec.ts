@@ -37,6 +37,7 @@ test("combined USD investment completes in under sixty seconds and all event typ
 
   await page.getByRole("button", { name: "İşlem Ekle" }).click()
   await page.getByLabel("İşlem türü").selectOption("withdrawal")
+  await page.getByLabel("Çekim tarihi").fill("2026-08-26")
   await page.getByLabel("Çekilecek tutar (USD)").fill("1")
   await page.getByRole("button", { name: "Çekimi Kaydet" }).click()
   await expect(page.getByText("İşlem kaydedildi.").last()).toBeVisible()
