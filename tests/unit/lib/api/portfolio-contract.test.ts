@@ -51,6 +51,28 @@ describe("portfolio API contract parsing", () => {
     })).toThrow()
   })
 
+  it("rejects TRY fields from capital-flow source events", () => {
+    expect(() => parseSourceEvents([{
+      eventType: "CAPITAL_FLOW", id: "f1", userId: "u1", kind: "DEPOSIT",
+      marketDate: "2025-01-02", amountUSD: "100", amountTRY: "3500", sequence: 0,
+    }])).toThrow()
+  })
+
+  it("rejects TRY fields from trade source events", () => {
+    expect(() => parseSourceEvents([{
+      eventType: "TRADE", id: "t1", userId: "u1", kind: "BUY", symbol: "VTI",
+      marketDate: "2025-01-02", priceUSD: "99", priceTRY: "3465",
+      quantity: "1", commissionUSD: "1", sequence: 1,
+    }])).toThrow()
+  })
+
+  it("rejects TRY fields from dividend source events", () => {
+    expect(() => parseSourceEvents([{
+      eventType: "DIVIDEND", id: "d1", userId: "u1", kind: "CASH", symbol: "VTI",
+      marketDate: "2025-01-03", netUSD: "5", netTRY: "175", sequence: 2,
+    }])).toThrow()
+  })
+
   it("validates unified source event variants", () => {
     const parsed = parseSourceEvents([{
       eventType: "CAPITAL_FLOW", id: "f1", userId: "u1", kind: "DEPOSIT",
