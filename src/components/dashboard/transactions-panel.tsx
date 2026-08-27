@@ -32,9 +32,9 @@ function eventLabel(event: SourceEventDto) {
 
 function eventSymbol(event: SourceEventDto) { return event.eventType === "CAPITAL_FLOW" ? "USD" : event.symbol }
 function eventAmount(event: SourceEventDto) {
-  if (event.eventType === "CAPITAL_FLOW") return formatMoney(event.amountUSD, "USD")
-  if (event.eventType === "DIVIDEND") return formatMoney(event.netUSD, "USD")
-  return `${event.quantity} × ${formatMoney(event.priceUSD, "USD")}`
+  if (event.eventType === "CAPITAL_FLOW") return formatMoney(event.amountUSD)
+  if (event.eventType === "DIVIDEND") return formatMoney(event.netUSD)
+  return `${event.quantity} × ${formatMoney(event.priceUSD)}`
 }
 
 export function TransactionsPanel({ events, reverseEvent = reverseSourceEvent }: { events: SourceEventDto[]; reverseEvent?: ReverseEvent }) {

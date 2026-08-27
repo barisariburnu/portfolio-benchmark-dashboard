@@ -1,5 +1,5 @@
-import { fxRate, money, price, quantity } from "@/domain/portfolio/money"
-import type { CapitalFlow, DividendEvent, FxObservation, MarketObservation, Trade } from "@/domain/portfolio/types"
+import { money, price, quantity } from "@/domain/portfolio/money"
+import type { CapitalFlow, DividendEvent, MarketObservation, Trade } from "@/domain/portfolio/types"
 import { goldenPortfolio } from "../fixtures/golden-portfolio"
 
 export function typedGoldenInput() {
@@ -60,14 +60,5 @@ export function typedGoldenInput() {
     fetchedAt: observation.fetchedAt,
     freshness: observation.freshness,
   }))
-  const fxObservations: FxObservation[] = goldenPortfolio.fxObservations.map((observation) => ({
-    pair: observation.pair,
-    marketDate: observation.marketDate,
-    rate: fxRate(observation.rate),
-    source: observation.source,
-    fetchedAt: observation.fetchedAt,
-    freshness: observation.freshness,
-  }))
-
-  return { capitalFlows, trades, dividends, marketObservations, fxObservations }
+  return { capitalFlows, trades, dividends, marketObservations }
 }

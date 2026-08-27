@@ -12,7 +12,6 @@ import { DataRegionState } from "./data-region-state"
 import { DividendsPanel } from "./dividends-panel"
 import { KpiGrid } from "./kpi-grid"
 import { OverviewPanel } from "./overview-panel"
-import { QualityAlert } from "./quality-alert"
 import { TransactionsPanel } from "./transactions-panel"
 import { EventDialog } from "@/components/events/event-dialog"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
@@ -66,9 +65,7 @@ export function DashboardShell() {
     <main className="mx-auto flex min-h-screen w-full max-w-[1600px] flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
       <DashboardHeader
         asOf={analysis.asOf}
-        currency={filters.currency}
         onAdd={() => setEventDialogOpen(true)}
-        onCurrencyChange={filters.setCurrency}
         onRefresh={refresh}
         refreshing={refreshing}
       />
@@ -76,22 +73,21 @@ export function DashboardShell() {
         <DataRegionState description="İlk USD katkınızı ve bağlı alımınızı İşlem Ekle akışından kaydedin." state="empty" />
       ) : (
         <>
-          <KpiGrid analysis={analysis} currency={filters.currency} onNavigate={filters.setActiveTab} />
-          <QualityAlert issues={analysis.qualityIssues} />
+          <KpiGrid analysis={analysis} onNavigate={filters.setActiveTab} />
           {seriesQuery.isLoading ? <Card><CardContent className="pt-6"><Skeleton className="h-72 w-full" /></CardContent></Card>
-            : seriesQuery.data ? <PerformanceExplorer currency={filters.currency} series={seriesQuery.data} />
+            : seriesQuery.data ? <PerformanceExplorer series={seriesQuery.data} />
               : <DataRegionState description={seriesQuery.error instanceof Error ? seriesQuery.error.message : undefined} state="partial" />}
           <Tabs onValueChange={(value) => filters.setActiveTab(value as DashboardTab)} value={filters.activeTab}>
             <TabsList aria-label="Portföy detayları" className="grid h-auto w-full grid-cols-2 sm:grid-cols-5">
               {(Object.keys(tabLabels) as DashboardTab[]).map((tab) => <TabsTrigger key={tab} value={tab}>{tabLabels[tab]}</TabsTrigger>)}
             </TabsList>
-            <TabsContent value="overview"><OverviewPanel analysis={analysis} currency={filters.currency} /></TabsContent>
-            <TabsContent value="assets"><AssetsPanel analysis={analysis} currency={filters.currency} /></TabsContent>
+            <TabsContent value="overview"><OverviewPanel analysis={analysis} /></TabsContent>
+            <TabsContent value="assets"><AssetsPanel analysis={analysis} /></TabsContent>
             <TabsContent value="dividends">{dividendSummary
-              ? <DividendsPanel currency={filters.currency} filters={dividendFilters} onFiltersChange={setDividendFilters} summary={dividendSummary} />
+              ? <DividendsPanel filters={dividendFilters} onFiltersChange={setDividendFilters} summary={dividendSummary} />
               : <DataRegionState description={dividendQuery.error instanceof Error ? dividendQuery.error.message : "Temettü filtresi uygulanıyor."} state={dividendQuery.isError ? "error" : "loading"} />}
             </TabsContent>
-            <TabsContent value="benchmark"><BenchmarksPanel analysis={analysis} currency={filters.currency} /></TabsContent>
+            <TabsContent value="benchmark"><BenchmarksPanel analysis={analysis} /></TabsContent>
             <TabsContent value="transactions">{eventsQuery.data
               ? <TransactionsPanel events={eventsQuery.data} />
               : <DataRegionState description={eventsQuery.error instanceof Error ? eventsQuery.error.message : "İşlem geçmişi yükleniyor."} state={eventsQuery.isError ? "error" : "loading"} />}

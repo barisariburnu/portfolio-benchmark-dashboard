@@ -2,11 +2,7 @@ import { randomUUID } from "node:crypto"
 
 import { Prisma, type PrismaClient } from "@prisma/client"
 
-import type {
-  FxObservation,
-  MarketDate,
-  MarketObservation,
-} from "../../domain/portfolio/types"
+import type { MarketDate, MarketObservation } from "../../domain/portfolio/types"
 import type {
   ObservationRefreshState,
   ObservationRefreshStore,
@@ -89,28 +85,6 @@ function marketUpsert(rows: readonly MarketObservation[]): Prisma.Sql {
   `
 }
 
-function fxUpsert(rows: readonly FxObservation[]): Prisma.Sql {
-  const values = rows.map((row) => Prisma.sql`(
-    ${randomUUID()},
-    ${row.pair},
-    ${databaseDate(row.marketDate)}::date,
-    ${requiredSource(row.source)},
-    ${row.rate.toFixed()}::numeric,
-    ${row.freshness}::"ObservationFreshness",
-    ${instant(row.fetchedAt)}::timestamptz
-  )`)
-
-  return Prisma.sql`
-    insert into "FxObservation" (
-      id, pair, "marketDate", source, rate, freshness, "fetchedAt"
-    ) values ${Prisma.join(values)}
-    on conflict (pair, "marketDate", source) do update set
-      rate = excluded.rate,
-      freshness = excluded.freshness,
-      "fetchedAt" = excluded."fetchedAt"
-  `
-}
-
 function refreshState(input: {
   count: number
   firstMarketDate: Date | null
@@ -161,39 +135,10 @@ export function createPrismaObservationRefreshStore(
       })
     },
 
-    async fxState(input) {
-      const aggregate = await client.fxObservation.aggregate({
-        where: {
-          pair: input.pair,
-          source: requiredSource(input.source),
-          marketDate: {
-            gte: databaseDate(input.fromDate),
-            lte: databaseDate(input.throughDate),
-          },
-        },
-        _count: { _all: true },
-        _min: { marketDate: true },
-        _max: { marketDate: true, fetchedAt: true },
-      })
-      return refreshState({
-        count: aggregate._count._all,
-        firstMarketDate: aggregate._min.marketDate,
-        lastMarketDate: aggregate._max.marketDate,
-        lastFetchedAt: aggregate._max.fetchedAt,
-      })
-    },
-
     async upsertMarketObservations(observations) {
       if (observations.length === 0) return
       await client.$transaction(
         chunks(observations, batchSize).map((batch) => client.$executeRaw(marketUpsert(batch))),
-      )
-    },
-
-    async upsertFxObservations(observations) {
-      if (observations.length === 0) return
-      await client.$transaction(
-        chunks(observations, batchSize).map((batch) => client.$executeRaw(fxUpsert(batch))),
       )
     },
   }

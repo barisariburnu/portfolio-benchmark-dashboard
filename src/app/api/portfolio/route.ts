@@ -51,13 +51,13 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     if (error instanceof UnavailableObservationError) {
       return NextResponse.json({
-        error: "Gerekli piyasa veya kur verisi bulunamadı.",
+        error: "Gerekli piyasa verisi bulunamadı.",
         qualityIssues: sanitizedObservationIssues(error),
       }, { status: 422 })
     }
     console.error("[portfolio] analysis unavailable:", error)
     return NextResponse.json(
-      { error: "Gerekli piyasa veya kur verileriyle portföy hesaplanamadı." },
+      { error: "Gerekli piyasa verisi bulunamadı." },
       { status: 422 },
     )
   }

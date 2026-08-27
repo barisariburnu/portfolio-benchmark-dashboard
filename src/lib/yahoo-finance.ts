@@ -16,15 +16,6 @@ export interface HistoricalPrice {
   freshness: "FRESH" | "STALE"
 }
 
-export interface ExchangeRateResult {
-  rate: number
-  date: MarketDate
-  isApproximate: boolean
-  source: string
-  fetchedAt: string
-  freshness: "FRESH" | "STALE"
-}
-
 const repositories = createPrismaPortfolioRepositories(db)
 
 function marketDate(value: Date): MarketDate {
@@ -83,38 +74,6 @@ export async function getCurrentPrice(symbolInput: string): Promise<number | nul
   return selected.status === "available" ? selected.observation.close : null
 }
 
-export async function getExchangeRate(date?: Date): Promise<ExchangeRateResult | null> {
-  const requestedDate = marketDate(date ?? new Date())
-  const mode = date ? "EVENT" as const : "VALUATION" as const
-  const fromDate = mode === "EVENT" ? requestedDate : shiftMarketDate(requestedDate, -10)
-  const throughDate = mode === "EVENT" ? shiftMarketDate(requestedDate, 10) : requestedDate
-
-  await ensureObservations({
-    provider: marketHistoryProvider,
-    store: observationRefreshStore,
-    symbols: [],
-    fromDate,
-    asOf: throughDate,
-  })
-  const rows = await repositories.marketData.listFxObservations("USDTRY", fromDate, throughDate)
-  const selected = selectObservation({
-    mode,
-    requestedDate,
-    observations: rows,
-    missingCode: "MISSING_FX",
-  })
-  if (selected.status === "unavailable") return null
-
-  return {
-    rate: selected.observation.rate.toNumber(),
-    date: selected.effectiveDate,
-    isApproximate: selected.effectiveDate !== requestedDate,
-    source: selected.observation.source,
-    fetchedAt: selected.observation.fetchedAt,
-    freshness: selected.observation.freshness,
-  }
-}
-
 export async function getMultiplePrices(
   symbols: string[],
 ): Promise<Record<string, number | null>> {
@@ -123,30 +82,6 @@ export async function getMultiplePrices(
     await getCurrentPrice(symbol),
   ] as const))
   return Object.fromEntries(entries)
-}
-
-export async function getHistoricalExchangeRates(
-  start: Date,
-  end: Date,
-): Promise<HistoricalPrice[]> {
-  const fromDate = marketDate(start)
-  const throughDate = marketDate(end)
-  if (fromDate > throughDate) throw new RangeError("Historical FX range is invalid")
-  await ensureObservations({
-    provider: marketHistoryProvider,
-    store: observationRefreshStore,
-    symbols: [],
-    fromDate,
-    asOf: throughDate,
-  })
-  const rows = await repositories.marketData.listFxObservations("USDTRY", fromDate, throughDate)
-  return rows.map((row) => ({
-    date: row.marketDate,
-    close: row.rate.toNumber(),
-    source: row.source,
-    fetchedAt: row.fetchedAt,
-    freshness: row.freshness,
-  }))
 }
 
 export function parseDate(dateString: string): Date {

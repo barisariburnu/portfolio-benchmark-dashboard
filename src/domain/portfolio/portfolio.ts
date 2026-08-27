@@ -7,7 +7,6 @@ import { selectObservation, type QualityIssue } from "./quality"
 import type {
   CapitalFlow,
   DividendEvent,
-  FxObservation,
   MarketDate,
   MarketObservation,
   Position,
@@ -36,7 +35,6 @@ export interface CalculateRealPortfolioInput {
   trades: readonly Trade[]
   dividends: readonly DividendEvent[]
   marketObservations: readonly MarketObservation[]
-  fxObservations: readonly FxObservation[]
 }
 
 export interface RealPortfolioValuation {
@@ -50,10 +48,6 @@ export interface RealPortfolioValuation {
   valueUSD: ReturnType<typeof storedMoney>
   gainUSD: ReturnType<typeof storedMoney>
   simpleReturnUSD: Decimal
-  netContributedTRY?: ReturnType<typeof storedMoney>
-  valueTRY?: ReturnType<typeof storedMoney>
-  gainTRY?: ReturnType<typeof storedMoney>
-  simpleReturnTRY?: Decimal
   qualityIssues: QualityIssue[]
 }
 
@@ -192,49 +186,6 @@ export function calculateRealPortfolio(input: CalculateRealPortfolioInput): Real
   const netContributedUSD = storedMoney(deposits.minus(withdrawals))
   const gainUSD = storedMoney(valueUSD.minus(netContributedUSD))
 
-  let netContributedTRYValue = new Decimal(0)
-  for (const flow of input.capitalFlows.filter((event) => event.marketDate <= input.asOf)) {
-    const selected = selectObservation({
-      mode: "EVENT",
-      requestedDate: flow.marketDate,
-      observations: input.fxObservations,
-      missingCode: "MISSING_FX",
-      pair: "USDTRY",
-    })
-    qualityIssues.push(...selected.qualityIssues)
-
-    if (selected.status === "unavailable") {
-      throw new UnavailableObservationError(selected.qualityIssues)
-    }
-
-    const translated = flow.amountUSD.times(selected.observation.rate)
-    netContributedTRYValue = flow.kind === "DEPOSIT"
-      ? netContributedTRYValue.plus(translated)
-      : netContributedTRYValue.minus(translated)
-  }
-
-  const currentFx = selectObservation({
-    mode: "VALUATION",
-    requestedDate: input.asOf,
-    observations: input.fxObservations,
-    missingCode: "MISSING_FX",
-    pair: "USDTRY",
-  })
-  qualityIssues.push(...currentFx.qualityIssues)
-  if (currentFx.status === "unavailable") {
-    throw new UnavailableObservationError(currentFx.qualityIssues)
-  }
-
-  const netContributedTRY = storedMoney(netContributedTRYValue)
-  const valueTRY = storedMoney(valueUSD.times(currentFx.observation.rate))
-  const gainTRY = netContributedTRY && valueTRY
-    ? storedMoney(valueTRY.minus(netContributedTRY))
-    : undefined
-  const translatedPositions = allocatedPositions.map((position) => ({
-    ...position,
-    valueTRY: storedMoney(position.valueUSD.times(currentFx.observation.rate)),
-  }))
-
   return {
     asOf: input.asOf,
     depositsUSD: storedMoney(deposits),
@@ -242,16 +193,10 @@ export function calculateRealPortfolio(input: CalculateRealPortfolioInput): Real
     netContributedUSD,
     commissionUSD: storedMoney(commissions),
     cashUSD: storedMoney(cash),
-    positions: translatedPositions,
+    positions: allocatedPositions,
     valueUSD,
     gainUSD,
     simpleReturnUSD: percentage(gainUSD, netContributedUSD),
-    netContributedTRY,
-    valueTRY,
-    gainTRY,
-    simpleReturnTRY: gainTRY && netContributedTRY
-      ? percentage(gainTRY, netContributedTRY)
-      : undefined,
     qualityIssues,
   }
 }

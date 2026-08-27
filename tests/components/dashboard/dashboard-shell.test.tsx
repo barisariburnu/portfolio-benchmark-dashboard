@@ -24,7 +24,7 @@ let activeTab: DashboardTab = "overview"
 const setActiveTab = vi.fn()
 
 vi.mock("@/hooks/use-dashboard-filters", () => ({
-  useDashboardFilters: () => ({ currency: "USD", setCurrency: vi.fn(), activeTab, setActiveTab }),
+  useDashboardFilters: () => ({ activeTab, setActiveTab }),
 }))
 vi.mock("@/hooks/use-portfolio-analysis", () => ({
   usePortfolioAnalysis: () => ({
@@ -58,7 +58,7 @@ describe("DashboardShell", () => {
 
   it("identifies the missing instrument and date with retry guidance", () => {
     portfolioIsError = true
-    portfolioError = new ApiError("Gerekli piyasa veya kur verisi bulunamadı.", 422, {
+    portfolioError = new ApiError("Gerekli piyasa verisi bulunamadı.", 422, {
       qualityIssues: [{
         code: "MISSING_PRICE",
         message: "No allowed BALI observation",

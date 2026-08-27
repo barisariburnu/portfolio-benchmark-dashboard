@@ -4,12 +4,10 @@ import { describe, expect, it } from "vitest"
 import {
   decimalToString,
   displayMoney,
-  fxRate,
   money,
   price,
   quantity,
   serializeDecimals,
-  storedFxRate,
   storedMoney,
   storedPrice,
   storedQuantity,
@@ -26,7 +24,6 @@ describe("financial decimal values", () => {
     expect(storedMoney("1.2345675").toFixed(6)).toBe("1.234568")
     expect(storedPrice("12.123456785").toFixed(8)).toBe("12.12345679")
     expect(storedQuantity("0.1234567890125").toFixed(12)).toBe("0.123456789013")
-    expect(storedFxRate("42.123456785").toFixed(8)).toBe("42.12345679")
   })
 
   it("rejects non-finite money and non-positive unit values", () => {
@@ -34,7 +31,6 @@ describe("financial decimal values", () => {
     expect(() => money(Number.POSITIVE_INFINITY)).toThrow(/finite/i)
     expect(() => price("0")).toThrow(/positive/i)
     expect(() => quantity("-0.1")).toThrow(/positive/i)
-    expect(() => fxRate("0")).toThrow(/positive/i)
   })
 
   it("serializes decimals as plain strings recursively without mutating input", () => {

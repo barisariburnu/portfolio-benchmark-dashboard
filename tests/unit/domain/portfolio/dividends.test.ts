@@ -2,9 +2,9 @@ import Decimal from "decimal.js"
 import { describe, expect, it } from "vitest"
 
 import { summarizeDividends } from "@/domain/portfolio/dividends"
-import { fxRate, money, price, quantity } from "@/domain/portfolio/money"
+import { money, price, quantity } from "@/domain/portfolio/money"
 import { calculateRealPortfolio } from "@/domain/portfolio/portfolio"
-import type { CapitalFlow, DividendEvent, FxObservation, MarketObservation, Trade } from "@/domain/portfolio/types"
+import type { CapitalFlow, DividendEvent, MarketObservation, Trade } from "@/domain/portfolio/types"
 import { goldenPortfolio } from "../../../fixtures/golden-portfolio"
 
 function typedDividends(): DividendEvent[] {
@@ -26,43 +26,31 @@ function typedDividends(): DividendEvent[] {
     }))
 }
 
-function typedFx(): FxObservation[] {
-  return goldenPortfolio.fxObservations.map((observation) => ({
-    pair: observation.pair,
-    marketDate: observation.marketDate,
-    rate: fxRate(observation.rate),
-    source: observation.source,
-    fetchedAt: observation.fetchedAt,
-    freshness: observation.freshness,
-  }))
-}
-
 describe("dividend income summary", () => {
-  it("reconciles lifetime, YTD, known gross/withholding, USD, and historical TRY", () => {
+  it("reconciles lifetime, YTD, known gross/withholding, and USD breakdowns", () => {
     const result = summarizeDividends({
       asOf: goldenPortfolio.asOf,
       dividends: typedDividends(),
-      fxObservations: typedFx(),
     })
 
     expect(result.lifetimeNetUSD.toFixed(2)).toBe(goldenPortfolio.expected.dividends.lifetimeNetUSD)
     expect(result.yearToDateNetUSD.toFixed(2)).toBe(goldenPortfolio.expected.dividends.yearToDateNetUSD)
     expect(result.knownGrossUSD.toFixed(2)).toBe(goldenPortfolio.expected.dividends.knownGrossUSD)
     expect(result.knownWithholdingUSD.toFixed(2)).toBe(goldenPortfolio.expected.dividends.knownWithholdingUSD)
-    expect(result.lifetimeNetTRY?.toFixed(2)).toBe(goldenPortfolio.expected.dividends.lifetimeNetTRY)
+    expect(result).not.toHaveProperty("lifetimeNetTRY")
     expect(Object.fromEntries(result.byMonth.map((item) => [item.key, item.netUSD.toFixed(2)]))).toEqual({
       "2024-03": "20.00", "2024-06": "8.00", "2025-02": "11.00", "2025-05": "12.00",
     })
-    expect(result.events.map((event) => ({ id: event.id, netUSD: event.netUSD.toFixed(2), netTRY: event.netTRY?.toFixed(2) }))).toEqual([
-      { id: "dividend-001", netUSD: "20.00", netTRY: "640.00" },
-      { id: "dividend-002", netUSD: "8.00", netTRY: "260.00" },
-      { id: "dividend-003", netUSD: "11.00", netTRY: "396.00" },
-      { id: "dividend-004", netUSD: "12.00", netTRY: "456.00" },
+    expect(result.events.map((event) => ({ id: event.id, netUSD: event.netUSD.toFixed(2) }))).toEqual([
+      { id: "dividend-001", netUSD: "20.00" },
+      { id: "dividend-002", netUSD: "8.00" },
+      { id: "dividend-003", netUSD: "11.00" },
+      { id: "dividend-004", netUSD: "12.00" },
     ])
   })
 
   it("reconciles symbol and DRIP-versus-cash breakdowns to the lifetime headline", () => {
-    const result = summarizeDividends({ asOf: goldenPortfolio.asOf, dividends: typedDividends(), fxObservations: typedFx() })
+    const result = summarizeDividends({ asOf: goldenPortfolio.asOf, dividends: typedDividends() })
 
     expect(Object.fromEntries(result.bySymbol.map((item) => [item.key, item.netUSD.toFixed(2)]))).toEqual(goldenPortfolio.expected.dividends.bySymbolUSD)
     expect(Object.fromEntries(result.byType.map((item) => [item.key, item.netUSD.toFixed(2)]))).toEqual(goldenPortfolio.expected.dividends.byTypeUSD)
@@ -74,7 +62,6 @@ describe("dividend income summary", () => {
     const result = summarizeDividends({
       asOf: goldenPortfolio.asOf,
       dividends: typedDividends().filter((event) => event.id === "dividend-003"),
-      fxObservations: typedFx(),
     })
 
     expect(result.lifetimeNetUSD.toString()).toBe("11")
@@ -86,7 +73,6 @@ describe("dividend income summary", () => {
     const result = summarizeDividends({
       asOf: "2024-12-31",
       dividends: typedDividends(),
-      fxObservations: typedFx(),
     })
 
     expect(result.lifetimeNetUSD.toString()).toBe("28")
@@ -99,26 +85,12 @@ describe("dividend income summary", () => {
     expect(() => summarizeDividends({
       asOf: goldenPortfolio.asOf,
       dividends: [{ ...drip, grossUSD: money("25"), withholdingUSD: money("4"), netUSD: money("20") }],
-      fxObservations: typedFx(),
     })).toThrow(/gross.*withholding.*net/i)
 
     expect(() => summarizeDividends({
       asOf: goldenPortfolio.asOf,
       dividends: [{ ...drip, reinvestedQuantity: quantity("0.3") }],
-      fxObservations: typedFx(),
     })).toThrow(/reinvest/i)
-  })
-
-  it("keeps USD totals but marks TRY unavailable when event-date FX is missing", () => {
-    const result = summarizeDividends({
-      asOf: goldenPortfolio.asOf,
-      dividends: typedDividends(),
-      fxObservations: typedFx().filter((observation) => observation.marketDate !== "2024-06-17"),
-    })
-
-    expect(result.lifetimeNetUSD.toFixed(2)).toBe(goldenPortfolio.expected.dividends.lifetimeNetUSD)
-    expect(result.lifetimeNetTRY).toBeUndefined()
-    expect(result.qualityIssues.some((issue) => issue.code === "MISSING_FX" && issue.requestedDate === "2024-06-15")).toBe(true)
   })
 
   it("reports DRIP income without adding it a second time to portfolio gain", () => {
@@ -126,14 +98,8 @@ describe("dividend income summary", () => {
     const trade: Trade = { eventType: "TRADE", id: "buy", userId: "user-1", kind: "BUY", symbol: "VTI", marketDate: "2025-01-02", priceUSD: price("100"), quantity: quantity("1"), commissionUSD: money("1"), capitalFlowId: "flow", sequence: 2 }
     const dividend: DividendEvent = { eventType: "DIVIDEND", id: "drip", userId: "user-1", kind: "DRIP", symbol: "VTI", marketDate: "2025-02-03", netUSD: money("10"), reinvestmentPriceUSD: price("100"), reinvestedQuantity: quantity("0.1"), sequence: 3 }
     const marketObservations: MarketObservation[] = [{ symbol: "VTI", marketDate: "2025-12-31", closeUSD: price("110"), source: "fixture", fetchedAt: "2026-01-01T00:00:00Z", freshness: "FRESH" }]
-    const fxObservations: FxObservation[] = [
-      { pair: "USDTRY", marketDate: "2025-01-02", rate: fxRate("1"), source: "fixture", fetchedAt: "2026-01-01T00:00:00Z", freshness: "FRESH" },
-      { pair: "USDTRY", marketDate: "2025-02-03", rate: fxRate("1"), source: "fixture", fetchedAt: "2026-01-01T00:00:00Z", freshness: "FRESH" },
-      { pair: "USDTRY", marketDate: "2025-12-31", rate: fxRate("1"), source: "fixture", fetchedAt: "2026-01-01T00:00:00Z", freshness: "FRESH" },
-    ]
-
-    const portfolio = calculateRealPortfolio({ asOf: "2025-12-31", capitalFlows: [capitalFlow], trades: [trade], dividends: [dividend], marketObservations, fxObservations })
-    const summary = summarizeDividends({ asOf: "2025-12-31", dividends: [dividend], fxObservations })
+    const portfolio = calculateRealPortfolio({ asOf: "2025-12-31", capitalFlows: [capitalFlow], trades: [trade], dividends: [dividend], marketObservations })
+    const summary = summarizeDividends({ asOf: "2025-12-31", dividends: [dividend] })
 
     expect(portfolio.valueUSD.toString()).toBe("121")
     expect(portfolio.gainUSD.toString()).toBe("20")

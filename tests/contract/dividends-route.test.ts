@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { fxRate, money } from "@/domain/portfolio/money"
+import { money } from "@/domain/portfolio/money"
 
 const mocks = vi.hoisted(() => ({ getUser: vi.fn(), createDividend: vi.fn(), dividends: [] as unknown[] }))
 vi.mock("@/lib/auth", () => ({ getUserFromRequest: mocks.getUser }))
@@ -15,10 +15,6 @@ vi.mock("@/services/portfolio/prisma-repositories", () => ({
     sourceEvents: { listForUser: async () => ({
       capitalFlows: [], trades: [], dividends: mocks.dividends,
     }) },
-    marketData: { listFxObservations: async () => [{
-      pair: "USDTRY", marketDate: "2025-01-15", rate: fxRate("36"), source: "fixture",
-      freshness: "FRESH", fetchedAt: "2025-01-15T20:00:00.000Z",
-    }] },
   }),
 }))
 
@@ -51,14 +47,14 @@ describe("dividend API", () => {
     })
   })
 
-  it("returns lifetime/YTD net, gross, withholding, symbol, type, and historical TRY totals", async () => {
+  it("returns USD lifetime/YTD net, gross, withholding, symbol, and type totals", async () => {
     const response = await GET(new NextRequest("https://portfolio.example/api/dividends?asOf=2025-12-31"))
     expect(response.status).toBe(200)
     expect(await response.json()).toMatchObject({
-      lifetimeNetUSD: "8.5", lifetimeNetTRY: "306", yearToDateNetUSD: "8.5",
+      lifetimeNetUSD: "8.5", yearToDateNetUSD: "8.5",
       knownGrossUSD: "10", knownWithholdingUSD: "1.5",
-      bySymbol: [{ key: "VTI", netUSD: "8.5", netTRY: "306" }],
-      byType: [{ key: "CASH", netUSD: "8.5", netTRY: "306" }],
+      bySymbol: [{ key: "VTI", netUSD: "8.5" }],
+      byType: [{ key: "CASH", netUSD: "8.5" }],
     })
   })
 

@@ -66,7 +66,8 @@ describe("dated observation quality", () => {
       mode: "VALUATION",
       requestedDate: "2025-01-05",
       observations: [{ marketDate: "2025-01-03", value: "103", freshness: "STALE" }],
-      missingCode: "MISSING_FX",
+      missingCode: "MISSING_PRICE",
+      symbol: "VTI",
     })
 
     expect(result.status).toBe("available")

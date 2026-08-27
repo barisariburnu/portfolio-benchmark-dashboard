@@ -2,7 +2,6 @@ import type {
   BenchmarkDefinition,
   CapitalFlow,
   DividendEvent,
-  FxObservation,
   MarketDate,
   MarketObservation,
   Trade,
@@ -28,11 +27,6 @@ export interface MarketDataRepository {
     fromDate: MarketDate,
     throughDate: MarketDate,
   ): Promise<readonly MarketObservation[]>
-  listFxObservations(
-    pair: "USDTRY",
-    fromDate: MarketDate,
-    throughDate: MarketDate,
-  ): Promise<readonly FxObservation[]>
 }
 
 export interface BenchmarkDefinitionRepository {

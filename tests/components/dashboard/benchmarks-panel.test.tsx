@@ -15,7 +15,7 @@ const analysis = parsePortfolioAnalysis({
 
 describe("BenchmarksPanel", () => {
   it("shows capital, value, simple return, XIRR, TWR, difference, and pure method", () => {
-    render(<BenchmarksPanel analysis={analysis} currency="USD" />)
+    render(<BenchmarksPanel analysis={analysis} />)
     expect(screen.getByRole("heading", { name: "Saf Alternatifler" })).toBeInTheDocument()
     expect(screen.getByText(/Düzeltilmiş kapanış/)).toBeInTheDocument()
     expect(screen.getByText("$999.00")).toBeInTheDocument()

@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Portföy Benchmark Dashboard",
-  description: "ETF yatırımlarınızı benchmark enstrümanlarıyla karşılaştırmalı analiz edin. USD ve TRY cinsinden portföy takibi.",
+  description: "ETF yatırımlarınızı benchmark enstrümanlarıyla karşılaştırmalı analiz edin. USD cinsinden portföy takibi.",
   keywords: ["portföy", "benchmark", "ETF", "yatırım", "karşılaştırma", "dashboard"],
   icons: {
     icon: "/logo.svg",

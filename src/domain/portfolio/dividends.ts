@@ -1,14 +1,13 @@
 import Decimal from "decimal.js"
 
 import { storedMoney } from "./money"
-import { selectObservation, type QualityIssue } from "./quality"
+import type { QualityIssue } from "./quality"
 import type {
   DividendBreakdown,
   DividendEvent,
   DividendIncomeEvent,
   DividendKind,
   DividendSummary,
-  FxObservation,
   MarketDate,
 } from "./types"
 
@@ -17,7 +16,6 @@ const RECONCILIATION_TOLERANCE = new Decimal("0.000001")
 export interface SummarizeDividendsInput {
   asOf: MarketDate
   dividends: readonly DividendEvent[]
-  fxObservations: readonly FxObservation[]
 }
 
 export interface DividendSummaryResult extends DividendSummary {
@@ -26,19 +24,15 @@ export interface DividendSummaryResult extends DividendSummary {
 
 interface MutableBreakdown {
   netUSD: Decimal
-  netTRY: Decimal
   knownGrossUSD: Decimal
   knownWithholdingUSD: Decimal
-  tryComplete: boolean
 }
 
 function emptyBreakdown(): MutableBreakdown {
   return {
     netUSD: new Decimal(0),
-    netTRY: new Decimal(0),
     knownGrossUSD: new Decimal(0),
     knownWithholdingUSD: new Decimal(0),
-    tryComplete: true,
   }
 }
 
@@ -79,17 +73,11 @@ function validateDividend(event: DividendEvent): void {
 function addEvent(
   aggregate: MutableBreakdown,
   event: DividendEvent,
-  translatedNet: Decimal | undefined,
 ): void {
   aggregate.netUSD = aggregate.netUSD.plus(event.netUSD)
   if (event.grossUSD) aggregate.knownGrossUSD = aggregate.knownGrossUSD.plus(event.grossUSD)
   if (event.withholdingUSD) {
     aggregate.knownWithholdingUSD = aggregate.knownWithholdingUSD.plus(event.withholdingUSD)
-  }
-  if (translatedNet) {
-    aggregate.netTRY = aggregate.netTRY.plus(translatedNet)
-  } else {
-    aggregate.tryComplete = false
   }
 }
 
@@ -97,7 +85,6 @@ function toBreakdown(key: string, aggregate: MutableBreakdown): DividendBreakdow
   return {
     key,
     netUSD: storedMoney(aggregate.netUSD),
-    ...(aggregate.tryComplete ? { netTRY: storedMoney(aggregate.netTRY) } : {}),
     grossUSD: storedMoney(aggregate.knownGrossUSD),
     withholdingUSD: storedMoney(aggregate.knownWithholdingUSD),
   }
@@ -122,26 +109,14 @@ export function summarizeDividends(input: SummarizeDividendsInput): DividendSumm
 
   for (const event of relevant) {
     validateDividend(event)
-    const selectedFx = selectObservation({
-      mode: "EVENT",
-      requestedDate: event.marketDate,
-      observations: input.fxObservations,
-      missingCode: "MISSING_FX",
-      symbol: event.symbol,
-    })
-    qualityIssues.push(...selectedFx.qualityIssues)
-    const translatedNet = selectedFx.status === "available"
-      ? event.netUSD.times(selectedFx.observation.rate)
-      : undefined
-
     const symbolAggregate = bySymbol.get(event.symbol) ?? emptyBreakdown()
     const typeAggregate = byType.get(event.kind) ?? emptyBreakdown()
     const monthKey = event.marketDate.slice(0, 7)
     const monthAggregate = byMonth.get(monthKey) ?? emptyBreakdown()
-    addEvent(lifetime, event, translatedNet)
-    addEvent(symbolAggregate, event, translatedNet)
-    addEvent(typeAggregate, event, translatedNet)
-    addEvent(monthAggregate, event, translatedNet)
+    addEvent(lifetime, event)
+    addEvent(symbolAggregate, event)
+    addEvent(typeAggregate, event)
+    addEvent(monthAggregate, event)
     bySymbol.set(event.symbol, symbolAggregate)
     byType.set(event.kind, typeAggregate)
     byMonth.set(monthKey, monthAggregate)
@@ -153,23 +128,16 @@ export function summarizeDividends(input: SummarizeDividendsInput): DividendSumm
       ...(event.grossUSD ? { grossUSD: storedMoney(event.grossUSD) } : {}),
       ...(event.withholdingUSD ? { withholdingUSD: storedMoney(event.withholdingUSD) } : {}),
       netUSD: storedMoney(event.netUSD),
-      ...(translatedNet ? { netTRY: storedMoney(translatedNet) } : {}),
-      ...(selectedFx.status === "available" ? {
-        fxMarketDate: selectedFx.effectiveDate,
-        fxRate: selectedFx.observation.rate,
-      } : {}),
     })
 
     if (event.marketDate.startsWith(`${year}-`)) {
-      addEvent(yearToDate, event, translatedNet)
+      addEvent(yearToDate, event)
     }
   }
 
   return {
     lifetimeNetUSD: storedMoney(lifetime.netUSD),
-    ...(lifetime.tryComplete ? { lifetimeNetTRY: storedMoney(lifetime.netTRY) } : {}),
     yearToDateNetUSD: storedMoney(yearToDate.netUSD),
-    ...(yearToDate.tryComplete ? { yearToDateNetTRY: storedMoney(yearToDate.netTRY) } : {}),
     knownGrossUSD: storedMoney(lifetime.knownGrossUSD),
     knownWithholdingUSD: storedMoney(lifetime.knownWithholdingUSD),
     bySymbol: [...bySymbol.entries()]

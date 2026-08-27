@@ -40,12 +40,9 @@ export async function GET(request: NextRequest) {
     && (!symbol || event.symbol === symbol)
     && (!kind || event.kind === kind)
   ))
-  const firstDate = dividends.map((event) => event.marketDate).sort()[0] ?? parsedDate.data
-  const fxObservations = await repositories.marketData.listFxObservations("USDTRY", firstDate, parsedDate.data)
   const summary = summarizeDividends({
     asOf: parsedDate.data,
     dividends,
-    fxObservations,
   })
   return NextResponse.json(serializeDecimals(summary))
 }

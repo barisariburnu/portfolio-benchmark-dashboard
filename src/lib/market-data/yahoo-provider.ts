@@ -1,9 +1,5 @@
-import { price, storedFxRate } from "../../domain/portfolio/money"
-import type {
-  FxObservation,
-  MarketDate,
-  MarketObservation,
-} from "../../domain/portfolio/types"
+import { price } from "../../domain/portfolio/money"
+import type { MarketDate, MarketObservation } from "../../domain/portfolio/types"
 import type { YahooChartClient } from "./yahoo-client"
 import type {
   MapYahooHistoricalRowsInput,
@@ -21,24 +17,6 @@ function toMarketDate(value: Date | string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(marketDate)) {
     throw new TypeError(`Yahoo row contains an invalid date: ${value}`)
   }
-  return marketDate
-}
-
-function toMarketDateInTimeZone(value: Date | string, timeZone: string): MarketDate {
-  const date = value instanceof Date ? value : new Date(value)
-  if (Number.isNaN(date.getTime())) throw new TypeError("Yahoo row contains an invalid date")
-
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(date)
-  const component = (type: "year" | "month" | "day") => (
-    parts.find((part) => part.type === type)?.value
-  )
-  const marketDate = `${component("year")}-${component("month")}-${component("day")}`
-  assertMarketDate(marketDate, "Yahoo market date")
   return marketDate
 }
 
@@ -167,30 +145,6 @@ export function createYahooMarketHistoryProvider(
         })),
       }).filter((row) => row.closeUSD !== undefined && row.adjustedCloseUSD !== undefined)
       assertUniqueDates(rows, symbol)
-      assertWithinRange(rows, input.fromDate, input.throughDate)
-      return rows
-    },
-
-    async fxHistory(input) {
-      assertRequestRange(input.fromDate, input.throughDate)
-      const result = await client.chart("TRY=X", chartOptions(input.fromDate, input.throughDate))
-      assertChartIdentity(result, "TRY=X", "TRY")
-
-      const rows: FxObservation[] = result.quotes.flatMap((quote) => {
-        if (quote.close === null) return []
-        return [{
-          pair: input.pair,
-          marketDate: toMarketDateInTimeZone(
-            quote.date,
-            result.meta.exchangeTimezoneName,
-          ),
-          rate: storedFxRate(quote.close),
-          source: "yahoo-finance",
-          fetchedAt: input.fetchedAt,
-          freshness: "FRESH",
-        }]
-      })
-      assertUniqueDates(rows, input.pair)
       assertWithinRange(rows, input.fromDate, input.throughDate)
       return rows
     },

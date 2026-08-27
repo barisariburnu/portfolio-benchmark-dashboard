@@ -3,8 +3,8 @@ import { z } from "zod"
 const decimalStringSchema = z.string().regex(/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/)
 const marketDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 
-export const qualityIssueSchema = z.object({
-  code: z.enum(["STALE", "FALLBACK_DATE", "MISSING_PRICE", "MISSING_FX", "UNSUPPORTED_TOTAL_RETURN"]),
+export const qualityIssueSchema = z.strictObject({
+  code: z.enum(["STALE", "FALLBACK_DATE", "MISSING_PRICE", "UNSUPPORTED_TOTAL_RETURN"]),
   message: z.string(),
   requestedDate: marketDateSchema,
   effectiveDate: marketDateSchema.optional(),
@@ -12,64 +12,56 @@ export const qualityIssueSchema = z.object({
 })
 
 export const returnMetricSchema = z.discriminatedUnion("status", [
-  z.object({ status: z.literal("available"), value: decimalStringSchema }),
-  z.object({ status: z.literal("unavailable"), reason: z.string() }),
+  z.strictObject({ status: z.literal("available"), value: decimalStringSchema }),
+  z.strictObject({ status: z.literal("unavailable"), reason: z.string() }),
 ])
 
-const dividendBreakdownSchema = z.object({
+const dividendBreakdownSchema = z.strictObject({
   key: z.string(),
   netUSD: decimalStringSchema,
-  netTRY: decimalStringSchema.optional(),
   grossUSD: decimalStringSchema.optional(),
   withholdingUSD: decimalStringSchema.optional(),
 })
 
-export const dividendSummarySchema = z.object({
+export const dividendSummarySchema = z.strictObject({
   lifetimeNetUSD: decimalStringSchema,
-  lifetimeNetTRY: decimalStringSchema.optional(),
   yearToDateNetUSD: decimalStringSchema,
-  yearToDateNetTRY: decimalStringSchema.optional(),
   knownGrossUSD: decimalStringSchema,
   knownWithholdingUSD: decimalStringSchema,
   bySymbol: z.array(dividendBreakdownSchema),
   byType: z.array(dividendBreakdownSchema),
   byMonth: z.array(dividendBreakdownSchema),
-  events: z.array(z.object({
+  events: z.array(z.strictObject({
     id: z.string(), marketDate: marketDateSchema, symbol: z.string(), kind: z.enum(["DRIP", "CASH"]),
     grossUSD: decimalStringSchema.optional(), withholdingUSD: decimalStringSchema.optional(),
-    netUSD: decimalStringSchema, netTRY: decimalStringSchema.optional(), fxMarketDate: marketDateSchema.optional(),
-    fxRate: decimalStringSchema.optional(),
+    netUSD: decimalStringSchema,
   })),
   qualityIssues: z.array(qualityIssueSchema).default([]),
 })
 
-const lotSchema = z.object({
+const lotSchema = z.strictObject({
   id: z.string(), sourceEventId: z.string(), symbol: z.string(), openedOn: marketDateSchema,
   originalQuantity: decimalStringSchema, remainingQuantity: decimalStringSchema,
   unitCostUSD: decimalStringSchema, kind: z.enum(["BUY", "DRIP"]),
 })
-const positionSchema = z.object({
+const positionSchema = z.strictObject({
   symbol: z.string(), quantity: decimalStringSchema, averageCostUSD: decimalStringSchema,
   costBasisUSD: decimalStringSchema, currentPriceUSD: decimalStringSchema,
-  valueUSD: decimalStringSchema, valueTRY: decimalStringSchema.optional(), gainUSD: decimalStringSchema,
+  valueUSD: decimalStringSchema, gainUSD: decimalStringSchema,
   simpleReturn: decimalStringSchema, allocation: decimalStringSchema, lots: z.array(lotSchema),
 })
 
-const portfolioSchema = z.object({
+const portfolioSchema = z.strictObject({
   asOf: marketDateSchema,
   methodVersion: z.literal("pure-alternative-v1"),
   valueUSD: decimalStringSchema,
-  valueTRY: decimalStringSchema.optional(),
   depositsUSD: decimalStringSchema,
   withdrawalsUSD: decimalStringSchema,
   netContributedUSD: decimalStringSchema,
-  netContributedTRY: decimalStringSchema.optional(),
   commissionUSD: decimalStringSchema,
   cashUSD: decimalStringSchema,
   gainUSD: decimalStringSchema,
-  gainTRY: decimalStringSchema.optional(),
   simpleReturn: returnMetricSchema,
-  simpleReturnTRY: returnMetricSchema.optional(),
   xirr: returnMetricSchema,
   twr: returnMetricSchema,
   positions: z.array(positionSchema),
@@ -77,24 +69,22 @@ const portfolioSchema = z.object({
   qualityIssues: z.array(qualityIssueSchema),
 })
 
-const benchmarkSchema = z.object({
+const benchmarkSchema = z.strictObject({
   symbol: z.string(),
   displayName: z.string(),
   method: z.literal("pure-adjusted-close"),
   units: decimalStringSchema,
   valueUSD: decimalStringSchema,
-  valueTRY: decimalStringSchema.optional(),
   netContributedUSD: decimalStringSchema,
   commissionUSD: decimalStringSchema,
   differenceFromPortfolioUSD: decimalStringSchema,
-  differenceFromPortfolioTRY: decimalStringSchema.optional(),
   simpleReturn: returnMetricSchema,
   xirr: returnMetricSchema,
   twr: returnMetricSchema,
   qualityIssues: z.array(qualityIssueSchema),
 })
 
-export const portfolioAnalysisSchema = z.object({
+export const portfolioAnalysisSchema = z.strictObject({
   asOf: marketDateSchema,
   methodVersion: z.literal("pure-alternative-v1"),
   portfolio: portfolioSchema,
@@ -104,17 +94,21 @@ export const portfolioAnalysisSchema = z.object({
 })
 
 const seriesValueSchema = z.discriminatedUnion("status", [
-  z.object({ status: z.literal("available"), valueUSD: decimalStringSchema, valueTRY: decimalStringSchema.optional(), simpleReturn: decimalStringSchema, simpleReturnTRY: decimalStringSchema.optional() }),
-  z.object({ status: z.literal("unavailable"), reason: z.string() }),
+  z.strictObject({
+    status: z.literal("available"),
+    valueUSD: decimalStringSchema,
+    simpleReturn: decimalStringSchema,
+  }),
+  z.strictObject({ status: z.literal("unavailable"), reason: z.string() }),
 ])
-export const performanceSeriesSchema = z.object({
-  points: z.array(z.object({
+export const performanceSeriesSchema = z.strictObject({
+  points: z.array(z.strictObject({
     marketDate: marketDateSchema,
     portfolio: seriesValueSchema,
     benchmarks: z.record(z.string(), seriesValueSchema),
     qualityIssues: z.array(qualityIssueSchema),
   })),
-  markers: z.array(z.object({
+  markers: z.array(z.strictObject({
     id: z.string(), marketDate: marketDateSchema,
     kind: z.enum(["DEPOSIT", "WITHDRAWAL", "BUY", "SELL", "DRIP", "CASH"]),
     symbol: z.string().optional(),

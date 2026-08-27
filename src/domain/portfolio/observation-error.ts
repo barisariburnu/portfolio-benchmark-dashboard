@@ -8,7 +8,7 @@ export class UnavailableObservationError extends Error {
       throw new TypeError("Unavailable observation error requires at least one quality issue")
     }
     const first = issues[0]
-    const subject = first.symbol ?? first.pair ?? "observation"
+    const subject = first.symbol ?? "observation"
     super(`Required observation is unavailable: ${subject} on ${first.requestedDate}`)
     this.name = "UnavailableObservationError"
     this.issues = issues.map((issue) => ({ ...issue }))
@@ -24,6 +24,5 @@ export function sanitizedObservationIssues(
     requestedDate: issue.requestedDate,
     ...(issue.effectiveDate ? { effectiveDate: issue.effectiveDate } : {}),
     ...(issue.symbol ? { symbol: issue.symbol } : {}),
-    ...(issue.pair ? { pair: issue.pair } : {}),
   }))
 }

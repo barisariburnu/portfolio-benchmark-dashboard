@@ -1,6 +1,6 @@
 import type Decimal from "decimal.js"
 
-import type { FxRate, Money, Price, Quantity } from "./money"
+import type { Money, Price, Quantity } from "./money"
 import type { ObservationFreshness, QualityIssue } from "./quality"
 
 export type MarketDate = string
@@ -64,11 +64,6 @@ export interface MarketObservation extends ObservationBase {
   adjustedCloseUSD?: Price
 }
 
-export interface FxObservation extends ObservationBase {
-  pair: "USDTRY"
-  rate: FxRate
-}
-
 export interface PositionLot {
   id: string
   sourceEventId: string
@@ -87,7 +82,6 @@ export interface Position {
   costBasisUSD: Money
   currentPriceUSD: Price
   valueUSD: Money
-  valueTRY?: Money
   gainUSD: Money
   simpleReturn: Decimal
   allocation: Decimal
@@ -101,16 +95,13 @@ export type ReturnMetric =
 export interface DividendBreakdown {
   key: string
   netUSD: Money
-  netTRY?: Money
   grossUSD?: Money
   withholdingUSD?: Money
 }
 
 export interface DividendSummary {
   lifetimeNetUSD: Money
-  lifetimeNetTRY?: Money
   yearToDateNetUSD: Money
-  yearToDateNetTRY?: Money
   knownGrossUSD: Money
   knownWithholdingUSD: Money
   bySymbol: readonly DividendBreakdown[]
@@ -127,26 +118,19 @@ export interface DividendIncomeEvent {
   grossUSD?: Money
   withholdingUSD?: Money
   netUSD: Money
-  netTRY?: Money
-  fxMarketDate?: MarketDate
-  fxRate?: FxRate
 }
 
 export interface PortfolioAnalysis {
   asOf: MarketDate
   methodVersion: "pure-alternative-v1"
   valueUSD: Money
-  valueTRY?: Money
   depositsUSD: Money
   withdrawalsUSD: Money
   netContributedUSD: Money
-  netContributedTRY?: Money
   commissionUSD: Money
   cashUSD: Money
   gainUSD: Money
-  gainTRY?: Money
   simpleReturn: ReturnMetric
-  simpleReturnTRY?: ReturnMetric
   xirr: ReturnMetric
   twr: ReturnMetric
   positions: readonly Position[]
@@ -169,11 +153,9 @@ export interface BenchmarkAnalysis {
   method: "pure-adjusted-close"
   units: Decimal
   valueUSD: Money
-  valueTRY?: Money
   netContributedUSD: Money
   commissionUSD: Money
   differenceFromPortfolioUSD: Money
-  differenceFromPortfolioTRY?: Money
   simpleReturn: ReturnMetric
   xirr: ReturnMetric
   twr: ReturnMetric

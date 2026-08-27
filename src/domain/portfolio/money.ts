@@ -12,13 +12,11 @@ type BrandedDecimal<Brand extends string> = Decimal & { readonly __brand: Brand 
 export type Money = BrandedDecimal<"Money">
 export type Price = BrandedDecimal<"Price">
 export type Quantity = BrandedDecimal<"Quantity">
-export type FxRate = BrandedDecimal<"FxRate">
 
 export const FINANCIAL_SCALE = {
   money: 6,
   price: 8,
   quantity: 12,
-  fxRate: 8,
   returnRate: 10,
   displayMoney: 2,
 } as const
@@ -65,10 +63,6 @@ export function quantity(value: Decimal.Value): Quantity {
   return positiveDecimal(value, "Quantity") as Quantity
 }
 
-export function fxRate(value: Decimal.Value): FxRate {
-  return positiveDecimal(value, "FX rate") as FxRate
-}
-
 export function storedMoney(value: Decimal.Value): Money {
   return rounded(value, FINANCIAL_SCALE.money, "Money") as Money
 }
@@ -79,10 +73,6 @@ export function storedPrice(value: Decimal.Value): Price {
 
 export function storedQuantity(value: Decimal.Value): Quantity {
   return quantity(value).toDecimalPlaces(FINANCIAL_SCALE.quantity, Decimal.ROUND_HALF_UP) as Quantity
-}
-
-export function storedFxRate(value: Decimal.Value): FxRate {
-  return fxRate(value).toDecimalPlaces(FINANCIAL_SCALE.fxRate, Decimal.ROUND_HALF_UP) as FxRate
 }
 
 export function displayMoney(value: Decimal.Value): string {

@@ -22,11 +22,6 @@ export function createGoldenRepositories(): PortfolioRepositories {
           && observation.marketDate <= throughDate
         ))
       },
-      async listFxObservations(_pair, fromDate, throughDate) {
-        return input.fxObservations.filter((observation) => (
-          observation.marketDate >= fromDate && observation.marketDate <= throughDate
-        ))
-      },
     },
     benchmarks: {
       async listForUser() {

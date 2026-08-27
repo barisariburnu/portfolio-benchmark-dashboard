@@ -29,7 +29,6 @@ describe("Prisma portfolio repositories", () => {
         createdAt: instant("2025-02-03T10:00:00.000Z"), updatedAt: instant("2025-02-03T10:01:00.000Z"),
       }]) },
       marketObservation: { findMany: vi.fn() },
-      fxObservation: { findMany: vi.fn() },
       benchmarkDefinition: { findMany: vi.fn() },
     }
 
@@ -47,7 +46,7 @@ describe("Prisma portfolio repositories", () => {
     expect(result.dividends[0].reinvestedQuantity?.toFixed(12)).toBe("0.084055999999")
   })
 
-  it("maps persisted close, adjusted close, FX, and benchmark definitions", async () => {
+  it("maps persisted close, adjusted close, and benchmark definitions", async () => {
     const fetchedAt = instant("2025-03-01T12:00:00.000Z")
     const client = {
       capitalFlow: { findMany: vi.fn() }, trade: { findMany: vi.fn() }, dividendEvent: { findMany: vi.fn() },
@@ -55,10 +54,6 @@ describe("Prisma portfolio repositories", () => {
         symbol: "VTI", marketDate: marketDate("2025-02-28"), source: "fixture",
         closeUSD: new Prisma.Decimal("300.12345678"), adjustedCloseUSD: new Prisma.Decimal("299.87654321"),
         freshness: "FRESH", fetchedAt,
-      }]) },
-      fxObservation: { findMany: vi.fn().mockResolvedValue([{
-        pair: "USDTRY", marketDate: marketDate("2025-02-28"), source: "fixture",
-        rate: new Prisma.Decimal("36.12345678"), freshness: "STALE", fetchedAt,
       }]) },
       benchmarkDefinition: { findMany: vi.fn().mockResolvedValue([{
         id: "b1", userId: "user-1", symbol: " vti ", displayName: "US Market", sortOrder: 1,
@@ -68,12 +63,9 @@ describe("Prisma portfolio repositories", () => {
     const repositories = createPrismaPortfolioRepositories(client as never)
 
     const market = await repositories.marketData.listMarketObservations("vti", "2025-01-01", "2025-03-01")
-    const fx = await repositories.marketData.listFxObservations("USDTRY", "2025-01-01", "2025-03-01")
     const benchmarks = await repositories.benchmarks.listForUser("user-1")
 
     expect(market[0].adjustedCloseUSD?.toFixed(8)).toBe("299.87654321")
-    expect(fx[0]).toMatchObject({ pair: "USDTRY", marketDate: "2025-02-28", freshness: "STALE" })
-    expect(fx[0].rate.toFixed(8)).toBe("36.12345678")
     expect(benchmarks[0]).toMatchObject({ symbol: "VTI", methodologyVersion: "pure-adjusted-close" })
   })
 })

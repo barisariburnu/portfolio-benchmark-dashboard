@@ -21,11 +21,6 @@ type MarketOutcome =
   | { status: "skipped"; symbol: string }
   | { status: "failed"; failure: ObservationRefreshFailure }
 
-type FxOutcome =
-  | { status: "refreshed" }
-  | { status: "skipped" }
-  | { status: "failed"; failure: ObservationRefreshFailure }
-
 const inFlightByStore = new WeakMap<
   ObservationRefreshStore,
   Map<string, Promise<ObservationRefreshResult>>
@@ -136,51 +131,6 @@ async function refreshMarket(
   return { status: "refreshed", symbol }
 }
 
-async function refreshFx(
-  input: EnsureObservationsInput,
-  fetchedAt: string,
-  today: MarketDate,
-): Promise<FxOutcome> {
-  let state: ObservationRefreshState
-  try {
-    state = await input.store.fxState({
-      pair: "USDTRY",
-      source: input.provider.source,
-      fromDate: input.fromDate,
-      throughDate: input.asOf,
-    })
-  } catch {
-    return { status: "failed", failure: failure("FX", "USDTRY", "PERSISTENCE_ERROR") }
-  }
-
-  if (!needsRefresh(state, input.asOf === today, today, input.fromDate, input.asOf)) {
-    return { status: "skipped" }
-  }
-
-  let observations
-  try {
-    observations = await input.provider.fxHistory({
-      pair: "USDTRY",
-      fromDate: input.fromDate,
-      throughDate: input.asOf,
-      fetchedAt,
-    })
-  } catch {
-    return { status: "failed", failure: failure("FX", "USDTRY", "PROVIDER_ERROR") }
-  }
-
-  if (observations.length === 0) {
-    return { status: "failed", failure: failure("FX", "USDTRY", "EMPTY_RESPONSE") }
-  }
-
-  try {
-    await input.store.upsertFxObservations(observations)
-  } catch {
-    return { status: "failed", failure: failure("FX", "USDTRY", "PERSISTENCE_ERROR") }
-  }
-  return { status: "refreshed" }
-}
-
 async function executeRefresh(
   input: EnsureObservationsInput,
   symbols: readonly string[],
@@ -190,16 +140,13 @@ async function executeRefresh(
   const fetchedAt = now.toISOString()
   const today = fetchedAt.slice(0, 10)
 
-  const [marketOutcomes, fxOutcome] = await Promise.all([
-    Promise.all(symbols.map((symbol) => refreshMarket(input, symbol, fetchedAt, today))),
-    refreshFx(input, fetchedAt, today),
-  ])
+  const marketOutcomes = await Promise.all(
+    symbols.map((symbol) => refreshMarket(input, symbol, fetchedAt, today)),
+  )
 
   const failures = marketOutcomes.flatMap((outcome) => (
     outcome.status === "failed" ? [outcome.failure] : []
   ))
-  if (fxOutcome.status === "failed") failures.push(fxOutcome.failure)
-
   return {
     refreshedSymbols: marketOutcomes.flatMap((outcome) => (
       outcome.status === "refreshed" ? [outcome.symbol] : []
@@ -207,7 +154,6 @@ async function executeRefresh(
     skippedSymbols: marketOutcomes.flatMap((outcome) => (
       outcome.status === "skipped" ? [outcome.symbol] : []
     )),
-    fxStatus: fxOutcome.status,
     failures,
   }
 }

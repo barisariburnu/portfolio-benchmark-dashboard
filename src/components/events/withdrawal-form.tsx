@@ -16,7 +16,7 @@ export function WithdrawalForm({ availableCashUSD, onSuccess, submitEvent = subm
   const update = (field: keyof typeof draft) => (event: React.ChangeEvent<HTMLInputElement>) => setDraft((current) => ({ ...current, [field]: event.target.value }))
   async function submit(event: React.FormEvent) {
     event.preventDefault(); setError(undefined)
-    if (!draft.amountUSD || new Decimal(draft.amountUSD || 0).gt(availableCashUSD)) { setError(`Kullanılabilir nakit: ${formatMoney(availableCashUSD, "USD")}`); return }
+    if (!draft.amountUSD || new Decimal(draft.amountUSD || 0).gt(availableCashUSD)) { setError(`Kullanılabilir nakit: ${formatMoney(availableCashUSD)}`); return }
     try {
       await submitEvent("/api/capital-flows", { kind: "WITHDRAWAL", ...draft, idempotencyKey: idempotencyKey.current })
       idempotencyKey.current = nextIdempotencyKey("withdrawal"); onSuccess()
@@ -24,7 +24,7 @@ export function WithdrawalForm({ availableCashUSD, onSuccess, submitEvent = subm
   }
   return <form className="space-y-6" onSubmit={submit}><FieldGroup>
     <Field><FieldLabel htmlFor="withdrawal-date">Çekim tarihi</FieldLabel><Input id="withdrawal-date" onChange={update("marketDate")} type="date" value={draft.marketDate} /></Field>
-    <Field><FieldLabel htmlFor="withdrawal-amount">Çekilecek tutar (USD)</FieldLabel><Input id="withdrawal-amount" min="0" onChange={update("amountUSD")} step="0.000001" type="number" value={draft.amountUSD} /><FieldDescription>Kullanılabilir nakit: {formatMoney(availableCashUSD, "USD")}</FieldDescription></Field>
+    <Field><FieldLabel htmlFor="withdrawal-amount">Çekilecek tutar (USD)</FieldLabel><Input id="withdrawal-amount" min="0" onChange={update("amountUSD")} step="0.000001" type="number" value={draft.amountUSD} /><FieldDescription>Kullanılabilir nakit: {formatMoney(availableCashUSD)}</FieldDescription></Field>
     <Field><FieldLabel htmlFor="withdrawal-notes">Not</FieldLabel><Input id="withdrawal-notes" onChange={update("notes")} value={draft.notes} /></Field>
     {error ? <FieldError>{error}</FieldError> : null}
   </FieldGroup><Button className="w-full" type="submit">Çekimi Kaydet</Button></form>

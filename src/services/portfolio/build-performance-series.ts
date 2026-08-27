@@ -1,15 +1,13 @@
 import Decimal from "decimal.js"
 
 import { simulatePureBenchmark } from "../../domain/portfolio/benchmark"
-import { storedMoney, type Money } from "../../domain/portfolio/money"
+import type { Money } from "../../domain/portfolio/money"
 import { calculateRealPortfolio } from "../../domain/portfolio/portfolio"
 import type { QualityIssue } from "../../domain/portfolio/quality"
-import { selectObservation } from "../../domain/portfolio/quality"
 import { calculateTwr, type TwrSubperiod } from "../../domain/portfolio/returns"
 import type {
   CapitalFlow,
   DividendEvent,
-  FxObservation,
   MarketDate,
   MarketObservation,
   ReturnMetric,
@@ -28,12 +26,11 @@ export interface BuildPerformanceSeriesInput {
   trades: readonly Trade[]
   dividends: readonly DividendEvent[]
   marketObservations: readonly MarketObservation[]
-  fxObservations: readonly FxObservation[]
   benchmarks: readonly PerformanceBenchmarkDefinition[]
 }
 
 export type SeriesValue =
-  | { status: "available"; valueUSD: Money; valueTRY?: Money; simpleReturn: Decimal; simpleReturnTRY?: Decimal }
+  | { status: "available"; valueUSD: Money; simpleReturn: Decimal }
   | { status: "unavailable"; reason: string }
 
 export interface PerformancePoint {
@@ -113,15 +110,12 @@ export function buildPerformanceSeries(input: BuildPerformanceSeriesInput): Perf
         trades: input.trades,
         dividends: input.dividends,
         marketObservations: input.marketObservations,
-        fxObservations: input.fxObservations,
       })
       pointQualityIssues.push(...valuation.qualityIssues)
       portfolio = {
         status: "available",
         valueUSD: valuation.valueUSD,
-        ...(valuation.valueTRY ? { valueTRY: valuation.valueTRY } : {}),
         simpleReturn: valuation.simpleReturnUSD,
-        ...(valuation.simpleReturnTRY ? { simpleReturnTRY: valuation.simpleReturnTRY } : {}),
       }
     } catch (error) {
       const reason = error instanceof Error ? error.message : "Portfolio valuation failed"
@@ -146,20 +140,10 @@ export function buildPerformanceSeries(input: BuildPerformanceSeriesInput): Perf
           dividends: input.dividends,
           observations: input.marketObservations,
         })
-        const selectedFx = selectObservation({
-          mode: "VALUATION",
-          requestedDate: marketDate,
-          observations: input.fxObservations,
-          missingCode: "MISSING_FX",
-        })
-        const valueTRY = selectedFx.status === "available"
-          ? storedMoney(valuation.valueUSD.times(selectedFx.observation.rate))
-          : undefined
         pointQualityIssues.push(...valuation.qualityIssues)
         benchmarks[symbol] = {
           status: "available",
           valueUSD: valuation.valueUSD,
-          ...(valueTRY ? { valueTRY } : {}),
           simpleReturn: valuation.simpleReturn,
         }
       } catch (error) {

@@ -1,9 +1,5 @@
 import type { ObservationFreshness } from "../../domain/portfolio/quality"
-import type {
-  FxObservation,
-  MarketDate,
-  MarketObservation,
-} from "../../domain/portfolio/types"
+import type { MarketDate, MarketObservation } from "../../domain/portfolio/types"
 
 export interface YahooHistoricalRow {
   date: Date | string
@@ -63,10 +59,4 @@ export interface MarketHistoryProvider {
     throughDate: MarketDate
     fetchedAt: string
   }): Promise<readonly MarketObservation[]>
-  fxHistory(input: {
-    pair: "USDTRY"
-    fromDate: MarketDate
-    throughDate: MarketDate
-    fetchedAt: string
-  }): Promise<readonly FxObservation[]>
 }

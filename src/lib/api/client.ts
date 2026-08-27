@@ -2,15 +2,13 @@ import type { ZodType } from "zod"
 
 const observationIssueCodes = new Set([
   "MISSING_PRICE",
-  "MISSING_FX",
   "UNSUPPORTED_TOTAL_RETURN",
 ])
 
 interface ApiObservationIssue {
-  code: "MISSING_PRICE" | "MISSING_FX" | "UNSUPPORTED_TOTAL_RETURN"
+  code: "MISSING_PRICE" | "UNSUPPORTED_TOTAL_RETURN"
   requestedDate: string
-  symbol?: string
-  pair?: "USDTRY"
+  symbol: string
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -32,14 +30,12 @@ function parseObservationIssues(payload: unknown): ApiObservationIssue[] {
     const symbol = typeof value.symbol === "string" && value.symbol.trim()
       ? value.symbol.trim().toUpperCase()
       : undefined
-    const pair = value.pair === "USDTRY" ? value.pair : undefined
-    if (!symbol && !pair) return []
+    if (!symbol) return []
 
     return [{
       code: value.code as ApiObservationIssue["code"],
       requestedDate: value.requestedDate,
-      ...(symbol ? { symbol } : {}),
-      ...(pair ? { pair } : {}),
+      symbol,
     }]
   })
 }
@@ -68,13 +64,10 @@ export function apiErrorDescription(error: unknown): string | undefined {
   const descriptions = parseObservationIssues(error.payload).flatMap((issue) => {
     const requestedDate = formatObservationDate(issue.requestedDate)
     if (!requestedDate) return []
-    const subject = issue.symbol ?? "USD/TRY"
-    const observation = issue.code === "MISSING_FX"
-      ? "izin verilen kur verisi"
-      : issue.code === "UNSUPPORTED_TOTAL_RETURN"
-        ? "düzeltilmiş toplam getiri verisi"
-        : "izin verilen piyasa verisi"
-    return [`${subject} için ${requestedDate} tarihinde ${observation} bulunamadı.`]
+    const observation = issue.code === "UNSUPPORTED_TOTAL_RETURN"
+      ? "düzeltilmiş toplam getiri verisi"
+      : "izin verilen piyasa verisi"
+    return [`${issue.symbol} için ${requestedDate} tarihinde ${observation} bulunamadı.`]
   })
 
   return descriptions.length > 0 ? descriptions.join(" ") : error.message

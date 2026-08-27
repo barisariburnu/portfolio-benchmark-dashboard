@@ -8,11 +8,11 @@ import {
 
 const returnMetric = { status: "available", value: "10.25" }
 const dividends = {
-  lifetimeNetUSD: "42.5", lifetimeNetTRY: "1530", yearToDateNetUSD: "12.5",
-  yearToDateNetTRY: "450", knownGrossUSD: "50", knownWithholdingUSD: "7.5",
-  bySymbol: [{ key: "VTI", netUSD: "42.5", netTRY: "1530" }],
+  lifetimeNetUSD: "42.5", yearToDateNetUSD: "12.5",
+  knownGrossUSD: "50", knownWithholdingUSD: "7.5",
+  bySymbol: [{ key: "VTI", netUSD: "42.5" }],
   byType: [{ key: "DRIP", netUSD: "30" }, { key: "CASH", netUSD: "12.5" }],
-  byMonth: [{ key: "2025-01", netUSD: "42.5", netTRY: "1530" }],
+  byMonth: [{ key: "2025-01", netUSD: "42.5" }],
   events: [],
 }
 
@@ -22,9 +22,9 @@ describe("portfolio API contract parsing", () => {
       asOf: "2025-12-31", methodVersion: "pure-alternative-v1",
       portfolio: {
         asOf: "2025-12-31", methodVersion: "pure-alternative-v1", valueUSD: "1234.56789",
-        valueTRY: "44444.444", depositsUSD: "1000", withdrawalsUSD: "0", netContributedUSD: "1000",
-        netContributedTRY: "36000", commissionUSD: "1", cashUSD: "0", gainUSD: "233.56789",
-        gainTRY: "8444.444", simpleReturn: returnMetric, xirr: returnMetric,
+        depositsUSD: "1000", withdrawalsUSD: "0", netContributedUSD: "1000",
+        commissionUSD: "1", cashUSD: "0", gainUSD: "233.56789",
+        simpleReturn: returnMetric, xirr: returnMetric,
         twr: { status: "unavailable", reason: "not enough periods" }, positions: [],
         dividends, qualityIssues: [],
       },
@@ -42,6 +42,13 @@ describe("portfolio API contract parsing", () => {
 
   it("rejects binary JSON numbers at the financial boundary", () => {
     expect(() => parseDividendSummary({ ...dividends, lifetimeNetUSD: 42.5 })).toThrow()
+  })
+
+  it("rejects TRY fields from strict USD-only dividend objects", () => {
+    expect(() => parseDividendSummary({
+      ...dividends,
+      lifetimeNetTRY: "100",
+    })).toThrow()
   })
 
   it("validates unified source event variants", () => {

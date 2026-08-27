@@ -53,25 +53,21 @@ export async function GET(request: NextRequest) {
       fromDate,
       asOf: parsedAsOf.data,
     })
-    const [observationGroups, fxObservations] = await Promise.all([
-      Promise.all(symbols.map((symbol) => repositories.marketData.listMarketObservations(
-        symbol, fromDate, parsedAsOf.data,
-      ))),
-      repositories.marketData.listFxObservations("USDTRY", fromDate, parsedAsOf.data),
-    ])
+    const observationGroups = await Promise.all(symbols.map((symbol) => (
+      repositories.marketData.listMarketObservations(symbol, fromDate, parsedAsOf.data)
+    )))
     const series = buildPerformanceSeries({
       fromDate,
       asOf: parsedAsOf.data,
       ...events,
       marketObservations: observationGroups.flat(),
-      fxObservations,
       benchmarks: definitions.map(({ symbol, displayName }) => ({ symbol, displayName })),
     })
     return NextResponse.json(serializeDecimals(series))
   } catch (error) {
     if (error instanceof UnavailableObservationError) {
       return NextResponse.json({
-        error: "Gerekli piyasa veya kur verisi bulunamadı.",
+        error: "Gerekli piyasa verisi bulunamadı.",
         qualityIssues: sanitizedObservationIssues(error),
       }, { status: 422 })
     }

@@ -1,18 +1,15 @@
 import Decimal from "decimal.js"
 
-export type DashboardCurrency = "USD" | "TRY"
-
-export function formatMoney(value: string | undefined, currency: DashboardCurrency): string | undefined {
+export function formatMoney(value?: string): string | undefined {
   if (value === undefined) return undefined
   const decimal = new Decimal(value).toDecimalPlaces(2)
   const [integer, fraction] = decimal.abs().toFixed(2).split(".")
-  const sign = decimal.isNegative() ? "-" : ""
-  const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, currency === "USD" ? "," : ".")
-  return currency === "USD" ? `${sign}$${grouped}.${fraction}` : `${sign}₺${grouped},${fraction}`
+  const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, ",")
+  return `${decimal.isNegative() ? "-" : ""}$${grouped}.${fraction}`
 }
 
-export function formatSignedMoney(value: string | undefined, currency: DashboardCurrency): string | undefined {
-  const formatted = formatMoney(value, currency)
+export function formatSignedMoney(value?: string): string | undefined {
+  const formatted = formatMoney(value)
   if (!formatted || new Decimal(value ?? 0).lte(0)) return formatted
   return `+${formatted}`
 }

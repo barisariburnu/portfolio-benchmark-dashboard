@@ -25,18 +25,18 @@ test("390px dashboard has no page overflow and uses a drawer for event entry", a
   await expect(page.getByRole("heading", { name: "Temettü Geliri" })).toBeVisible()
 })
 
-test("390px error state names a missing USD/TRY date without horizontal overflow", async ({ page }) => {
+test("390px error state names a missing market date without horizontal overflow", async ({ page }) => {
   await page.route("**/api/portfolio", async (route) => {
     await route.fulfill({
       contentType: "application/json",
       status: 422,
       body: JSON.stringify({
-        error: "Gerekli piyasa veya kur verisi bulunamadı.",
+        error: "Gerekli piyasa verisi bulunamadı.",
         qualityIssues: [{
-          code: "MISSING_FX",
-          message: "No permitted observation is available for USDTRY on 2025-01-03",
+          code: "MISSING_PRICE",
+          message: "No permitted observation is available for BALI on 2025-01-03",
           requestedDate: "2025-01-03",
-          pair: "USDTRY",
+          symbol: "BALI",
         }],
       }),
     })
@@ -44,7 +44,7 @@ test("390px error state names a missing USD/TRY date without horizontal overflow
 
   await loginPortfolioOwner(page)
 
-  await expect(page.getByText(/USD\/TRY için 3 Ocak 2025 tarihinde/)).toBeVisible()
+  await expect(page.getByText(/BALI için 3 Ocak 2025 tarihinde/)).toBeVisible()
   await expect(page.getByText("Veri kaynağını kontrol edip yeniden deneyin.")).toBeVisible()
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(overflow).toBeLessThanOrEqual(0)

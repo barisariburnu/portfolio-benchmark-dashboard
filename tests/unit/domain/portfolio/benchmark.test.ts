@@ -53,12 +53,20 @@ describe("pure adjusted-close benchmark", () => {
     expect(result.commissionUSD.toFixed(2)).toBe("2.00")
   })
 
-  it("is unchanged when real DRIP and cash dividends are removed", () => {
+  it("does not copy a real cash dividend into the benchmark", () => {
     const withDividends = simulatePureBenchmark({ symbol: "VTI", displayName: "VTI", asOf: goldenPortfolio.asOf, capitalFlows, trades, dividends, observations })
-    const withoutDividends = simulatePureBenchmark({ symbol: "VTI", displayName: "VTI", asOf: goldenPortfolio.asOf, capitalFlows, trades, dividends: [], observations })
+    const withoutCash = simulatePureBenchmark({ symbol: "VTI", displayName: "VTI", asOf: goldenPortfolio.asOf, capitalFlows, trades, dividends: dividends.filter((event) => event.kind !== "CASH"), observations })
 
-    expect(withDividends.valueUSD.toString()).toBe(withoutDividends.valueUSD.toString())
-    expect(withDividends.units.toString()).toBe(withoutDividends.units.toString())
+    expect(withDividends.valueUSD.toString()).toBe(withoutCash.valueUSD.toString())
+    expect(withDividends.units.toString()).toBe(withoutCash.units.toString())
+  })
+
+  it("does not copy a real DRIP into the benchmark", () => {
+    const withDividends = simulatePureBenchmark({ symbol: "VTI", displayName: "VTI", asOf: goldenPortfolio.asOf, capitalFlows, trades, dividends, observations })
+    const withoutDrip = simulatePureBenchmark({ symbol: "VTI", displayName: "VTI", asOf: goldenPortfolio.asOf, capitalFlows, trades, dividends: dividends.filter((event) => event.kind !== "DRIP"), observations })
+
+    expect(withDividends.valueUSD.toString()).toBe(withoutDrip.valueUSD.toString())
+    expect(withDividends.units.toString()).toBe(withoutDrip.units.toString())
   })
 
   it("does not mirror a real sale that was not an external withdrawal", () => {
@@ -95,6 +103,31 @@ describe("pure adjusted-close benchmark", () => {
       dividends,
       observations,
     })).toThrowError(BenchmarkWithdrawalError)
+  })
+
+  it("represents benchmark distributions exactly once through adjusted close", () => {
+    const deposit: CapitalFlow = {
+      eventType: "CAPITAL_FLOW", id: "deposit", userId: "user-1", kind: "DEPOSIT",
+      marketDate: "2025-01-02", amountUSD: money("100"), sequence: 1,
+    }
+    const cashDividend: DividendEvent = {
+      eventType: "DIVIDEND", id: "cash", userId: "user-1", kind: "CASH", symbol: "VTI",
+      marketDate: "2025-01-03", netUSD: money("10"), sequence: 2,
+    }
+    const distributionObservations: MarketObservation[] = [
+      { symbol: "VTI", marketDate: "2025-01-02", closeUSD: price("100"), adjustedCloseUSD: price("100"), source: "fixture", fetchedAt: "2025-01-04T00:00:00Z", freshness: "FRESH" },
+      { symbol: "VTI", marketDate: "2025-01-03", closeUSD: price("110"), adjustedCloseUSD: price("100"), source: "fixture", fetchedAt: "2025-01-04T00:00:00Z", freshness: "FRESH" },
+    ]
+
+    const result = simulatePureBenchmark({
+      symbol: "VTI", displayName: "VTI", asOf: "2025-01-03",
+      capitalFlows: [deposit], trades: [], dividends: [cashDividend],
+      observations: distributionObservations,
+    })
+
+    expect(result.units.toString()).toBe("1")
+    expect(result.valueUSD.toString()).toBe("100")
+    expect(result.commissionUSD.toString()).toBe("0")
   })
 
   it("throws the unified typed issue when adjusted total-return observations are missing", () => {

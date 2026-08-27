@@ -1,11 +1,10 @@
 import type { PrismaClient } from "@prisma/client"
 
-import { storedFxRate, storedMoney, storedPrice, storedQuantity } from "../../domain/portfolio/money"
+import { storedMoney, storedPrice, storedQuantity } from "../../domain/portfolio/money"
 import type {
   BenchmarkDefinition,
   CapitalFlow,
   DividendEvent,
-  FxObservation,
   MarketDate,
   MarketObservation,
   Trade,
@@ -124,20 +123,6 @@ export function createPrismaPortfolioRepositories(client: PrismaClient): Portfol
           marketDate: marketDate(row.marketDate),
           ...(row.closeUSD === null ? {} : { closeUSD: storedPrice(row.closeUSD.toString()) }),
           ...(row.adjustedCloseUSD === null ? {} : { adjustedCloseUSD: storedPrice(row.adjustedCloseUSD.toString()) }),
-          source: row.source,
-          freshness: row.freshness,
-          fetchedAt: row.fetchedAt.toISOString(),
-        }))
-      },
-      async listFxObservations(pair, fromDate, throughDate) {
-        const rows = await client.fxObservation.findMany({
-          where: { pair, marketDate: { gte: toDate(fromDate), lte: toDate(throughDate) } },
-          orderBy: [{ marketDate: "asc" }, { fetchedAt: "asc" }],
-        })
-        return rows.map((row): FxObservation => ({
-          pair: "USDTRY",
-          marketDate: marketDate(row.marketDate),
-          rate: storedFxRate(row.rate.toString()),
           source: row.source,
           freshness: row.freshness,
           fetchedAt: row.fetchedAt.toISOString(),

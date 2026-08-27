@@ -9,12 +9,12 @@ const dividends = { lifetimeNetUSD: "0", yearToDateNetUSD: "0", knownGrossUSD: "
 const analysis = parsePortfolioAnalysis({
   asOf: "2025-12-31", methodVersion: "pure-alternative-v1",
   portfolio: {
-    asOf: "2025-12-31", methodVersion: "pure-alternative-v1", valueUSD: "1250", valueTRY: "45000",
+    asOf: "2025-12-31", methodVersion: "pure-alternative-v1", valueUSD: "1250",
     depositsUSD: "1000", withdrawalsUSD: "0", netContributedUSD: "1000", commissionUSD: "1", cashUSD: "0",
     gainUSD: "250", simpleReturn: metric, xirr: metric, twr: metric, dividends, qualityIssues: [],
     positions: [{
       symbol: "VTI", quantity: "5", averageCostUSD: "200", costBasisUSD: "1000", currentPriceUSD: "250",
-      valueUSD: "1250", valueTRY: "45000", gainUSD: "250", simpleReturn: "25", allocation: "100", lots: [],
+      valueUSD: "1250", gainUSD: "250", simpleReturn: "25", allocation: "100", lots: [],
     }],
   },
   benchmarks: [], dividends, qualityIssues: [],
@@ -22,7 +22,7 @@ const analysis = parsePortfolioAnalysis({
 
 describe("AssetsPanel", () => {
   it("shows server-provided quantity, average cost, value, allocation, and return", () => {
-    render(<AssetsPanel analysis={analysis} currency="USD" />)
+    render(<AssetsPanel analysis={analysis} />)
 
     expect(screen.getByRole("heading", { name: "Açık Varlıklar" })).toBeInTheDocument()
     expect(screen.getAllByText("VTI").length).toBeGreaterThan(0)

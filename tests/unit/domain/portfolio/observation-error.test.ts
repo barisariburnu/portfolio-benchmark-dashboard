@@ -5,10 +5,10 @@ import { UnavailableObservationError } from "@/domain/portfolio/observation-erro
 describe("UnavailableObservationError", () => {
   it("carries sanitized non-empty quality issues for route propagation", () => {
     const issues = [{
-      code: "MISSING_FX" as const,
-      message: "No permitted USDTRY observation",
+      code: "MISSING_PRICE" as const,
+      message: "No permitted VTI observation",
       requestedDate: "2026-08-27",
-      pair: "USDTRY" as const,
+      symbol: "VTI",
     }]
 
     const error = new UnavailableObservationError(issues)
@@ -16,7 +16,7 @@ describe("UnavailableObservationError", () => {
     expect(error).toBeInstanceOf(Error)
     expect(error.name).toBe("UnavailableObservationError")
     expect(error.issues).toEqual(issues)
-    expect(error.message).toMatch(/USDTRY|observation/i)
+    expect(error.message).toMatch(/VTI|observation/i)
   })
 
   it("rejects an empty issue collection", () => {

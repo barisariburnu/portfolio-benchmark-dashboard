@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { fxRate, money, price, quantity } from "@/domain/portfolio/money"
+import { money, price, quantity } from "@/domain/portfolio/money"
 import { calculateRealPortfolio } from "@/domain/portfolio/portfolio"
 import { UnavailableObservationError } from "@/domain/portfolio/observation-error"
 import { goldenPortfolio } from "../../../fixtures/golden-portfolio"
@@ -26,7 +26,9 @@ describe("real portfolio valuation", () => {
       quantity: position.quantity.toFixed(6),
       valueUSD: position.valueUSD.toFixed(2),
     }))).toEqual(goldenPortfolio.expected.positions)
-    expect(result.positions.map((position) => position.valueTRY?.toFixed(2))).toEqual(["51660.00", "27846.00"])
+    expect(result).not.toHaveProperty("valueTRY")
+    expect(result).not.toHaveProperty("netContributedTRY")
+    expect(result.positions.every((position) => !("valueTRY" in position))).toBe(true)
     expect(result.positions.map((position) => ({
       symbol: position.symbol,
       averageCostUSD: position.averageCostUSD.toFixed(8),
@@ -40,18 +42,6 @@ describe("real portfolio valuation", () => {
     ])
   })
 
-  it("uses dated flow FX and current valuation FX without requiring TRY input", () => {
-    const result = calculateRealPortfolio({
-      asOf: goldenPortfolio.asOf,
-      ...typedGoldenInput(),
-    })
-
-    expect(result.netContributedTRY?.toFixed(2)).toBe(goldenPortfolio.expected.netContributedTRY)
-    expect(result.valueTRY?.toFixed(2)).toBe(goldenPortfolio.expected.valueTRY)
-    expect(result.gainTRY?.toFixed(2)).toBe(goldenPortfolio.expected.gainTRY)
-    expect(result.simpleReturnTRY?.toFixed(2)).toBe(goldenPortfolio.expected.simpleReturnTRYPercent)
-  })
-
   it("does not treat DRIP or cash dividends as external contributed capital", () => {
     const input = typedGoldenInput()
     const withoutDividends = calculateRealPortfolio({ ...input, dividends: [], asOf: goldenPortfolio.asOf })
@@ -60,25 +50,6 @@ describe("real portfolio valuation", () => {
     expect(withDividends.netContributedUSD.toString()).toBe(withoutDividends.netContributedUSD.toString())
     expect(withDividends.cashUSD.minus(withoutDividends.cashUSD).toString()).toBe("20")
     expect(withDividends.valueUSD.minus(withoutDividends.valueUSD).toString()).toBe("63")
-  })
-
-  it("throws a typed USDTRY issue when a required historical FX observation is missing", () => {
-    const input = typedGoldenInput()
-    try {
-      calculateRealPortfolio({
-        ...input,
-        fxObservations: input.fxObservations.filter((observation) => observation.marketDate !== "2025-01-06"),
-        asOf: goldenPortfolio.asOf,
-      })
-      throw new Error("Expected unavailable FX observation")
-    } catch (error) {
-      expect(error).toBeInstanceOf(UnavailableObservationError)
-      expect((error as UnavailableObservationError).issues).toContainEqual(expect.objectContaining({
-        code: "MISSING_FX",
-        requestedDate: "2025-01-04",
-        pair: "USDTRY",
-      }))
-    }
   })
 
   it("throws a typed symbol issue when an open holding has no permitted price", () => {
@@ -129,14 +100,6 @@ describe("real portfolio valuation", () => {
         symbol: "ETF",
         marketDate: "2026-01-02",
         closeUSD: price("416.21016609"),
-        source: "fixture",
-        fetchedAt: "2026-01-02T00:00:00Z",
-        freshness: "FRESH",
-      }],
-      fxObservations: [{
-        pair: "USDTRY",
-        marketDate: "2026-01-02",
-        rate: fxRate("43"),
         source: "fixture",
         fetchedAt: "2026-01-02T00:00:00Z",
         freshness: "FRESH",

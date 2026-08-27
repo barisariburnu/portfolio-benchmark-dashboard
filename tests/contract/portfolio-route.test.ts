@@ -84,32 +84,16 @@ describe("GET /api/portfolio", () => {
     mocks.ensure.mockResolvedValue({
       refreshedSymbols: [],
       skippedSymbols: ["AAPL", "MSFT", "VTI"],
-      fxStatus: "skipped",
       failures: [],
     })
     const repositories = createGoldenRepositories()
     const originalMarket = repositories.marketData.listMarketObservations
-    const originalFx = repositories.marketData.listFxObservations
     repositories.marketData.listMarketObservations = async (...args) => {
       expect(mocks.ensure).toHaveBeenCalledOnce()
       const rows = await originalMarket(...args)
       for (const row of rows) {
         expect(row).toEqual(expect.objectContaining({
           symbol: expect.any(String),
-          marketDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
-          source: expect.any(String),
-          fetchedAt: expect.any(String),
-          freshness: expect.stringMatching(/^(FRESH|STALE)$/),
-        }))
-      }
-      return rows
-    }
-    repositories.marketData.listFxObservations = async (...args) => {
-      expect(mocks.ensure).toHaveBeenCalledOnce()
-      const rows = await originalFx(...args)
-      for (const row of rows) {
-        expect(row).toEqual(expect.objectContaining({
-          pair: "USDTRY",
           marketDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
           source: expect.any(String),
           fetchedAt: expect.any(String),
@@ -143,8 +127,8 @@ describe("GET /api/portfolio", () => {
   it("continues from retained observations when the provider refresh fails", async () => {
     mocks.getUser.mockResolvedValue({ userId: "user-1", username: "owner" })
     mocks.ensure.mockResolvedValue({
-      refreshedSymbols: [], skippedSymbols: [], fxStatus: "failed",
-      failures: [{ kind: "FX", subject: "USDTRY", category: "PROVIDER_ERROR" }],
+      refreshedSymbols: [], skippedSymbols: [],
+      failures: [{ kind: "MARKET", subject: "BALI", category: "PROVIDER_ERROR" }],
     })
     mocks.build.mockImplementation(async (input) => {
       await input.hydrateObservations({
@@ -168,18 +152,18 @@ describe("GET /api/portfolio", () => {
   it("returns sanitized structured issues for unavailable observations", async () => {
     mocks.getUser.mockResolvedValue({ userId: "user-1", username: "owner" })
     mocks.ensure.mockResolvedValue({
-      refreshedSymbols: [], skippedSymbols: [], fxStatus: "failed",
-      failures: [{ kind: "FX", subject: "USDTRY", category: "PROVIDER_ERROR" }],
+      refreshedSymbols: [], skippedSymbols: [],
+      failures: [{ kind: "MARKET", subject: "BALI", category: "PROVIDER_ERROR" }],
     })
     mocks.build.mockImplementation(async (input) => {
       await input.hydrateObservations({
         symbols: ["BALI"], fromDate: "2025-01-02", asOf: "2025-12-31",
       })
       throw new UnavailableObservationError([{
-        code: "MISSING_FX",
-        message: "No permitted observation is available for USDTRY on 2025-12-31",
+        code: "MISSING_PRICE",
+        message: "No permitted observation is available for BALI on 2025-12-31",
         requestedDate: "2025-12-31",
-        pair: "USDTRY",
+        symbol: "BALI",
       }])
     })
 
@@ -190,12 +174,12 @@ describe("GET /api/portfolio", () => {
     expect(response.status).toBe(422)
     expect(mocks.ensure).toHaveBeenCalledOnce()
     expect(await response.json()).toEqual({
-      error: "Gerekli piyasa veya kur verisi bulunamadı.",
+      error: "Gerekli piyasa verisi bulunamadı.",
       qualityIssues: [{
-        code: "MISSING_FX",
-        message: "No permitted observation is available for USDTRY on 2025-12-31",
+        code: "MISSING_PRICE",
+        message: "No permitted observation is available for BALI on 2025-12-31",
         requestedDate: "2025-12-31",
-        pair: "USDTRY",
+        symbol: "BALI",
       }],
     })
   })

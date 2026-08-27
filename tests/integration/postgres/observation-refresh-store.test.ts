@@ -3,8 +3,8 @@ import { PrismaClient } from "@prisma/client"
 import { Pool } from "pg"
 import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
-import { fxRate, price } from "@/domain/portfolio/money"
-import type { FxObservation, MarketObservation } from "@/domain/portfolio/types"
+import { price } from "@/domain/portfolio/money"
+import type { MarketObservation } from "@/domain/portfolio/types"
 import { createPrismaObservationRefreshStore } from "@/services/market-data/prisma-observation-refresh-store"
 
 const pool = new Pool({
@@ -33,17 +33,6 @@ function market(input: {
   }
 }
 
-function fx(marketDate: string, rate: string): FxObservation {
-  return {
-    pair: "USDTRY",
-    marketDate,
-    rate: fxRate(rate),
-    source: "yahoo-finance",
-    fetchedAt: "2026-08-27T07:00:00.000Z",
-    freshness: "FRESH",
-  }
-}
-
 describe.sequential("Prisma observation refresh store", () => {
   beforeEach(async () => {
     await client.$executeRawUnsafe(`truncate table "FxObservation", "MarketObservation"`)
@@ -54,20 +43,13 @@ describe.sequential("Prisma observation refresh store", () => {
     await pool.end()
   })
 
-  it("writes bounded market and FX batches and derives inclusive refresh state", async () => {
+  it("writes bounded market batches and derives inclusive refresh state", async () => {
     await store.upsertMarketObservations([
       market({ marketDate: "2026-08-24", close: "31", adjusted: "30.5" }),
       market({ marketDate: "2026-08-25", close: "32", adjusted: "31.5" }),
       market({ marketDate: "2026-08-26", close: "33", adjusted: "32.5" }),
     ])
-    await store.upsertFxObservations([
-      fx("2026-08-25", "48.01"),
-      fx("2026-08-26", "48.11"),
-      fx("2026-08-27", "48.13"),
-    ])
-
     expect(await client.marketObservation.count()).toBe(3)
-    expect(await client.fxObservation.count()).toBe(3)
     await expect(store.marketState({
       symbol: "BALI",
       source: "yahoo-finance",
@@ -77,17 +59,6 @@ describe.sequential("Prisma observation refresh store", () => {
       rowCount: 2,
       firstMarketDate: "2026-08-25",
       lastMarketDate: "2026-08-26",
-      lastFetchedAt: "2026-08-27T07:00:00.000Z",
-    })
-    await expect(store.fxState({
-      pair: "USDTRY",
-      source: "yahoo-finance",
-      fromDate: "2026-08-26",
-      throughDate: "2026-08-27",
-    })).resolves.toEqual({
-      rowCount: 2,
-      firstMarketDate: "2026-08-26",
-      lastMarketDate: "2026-08-27",
       lastFetchedAt: "2026-08-27T07:00:00.000Z",
     })
   })
@@ -149,21 +120,15 @@ describe.sequential("Prisma observation refresh store", () => {
     expect(retained.fetchedAt.toISOString()).toBe("2026-08-27T07:00:00.000Z")
   })
 
-  it("keeps one row under concurrent conflicting market and FX upserts", async () => {
+  it("keeps one row under concurrent conflicting market upserts", async () => {
     await Promise.all([
       store.upsertMarketObservations([market({ marketDate: "2026-08-26", close: "34", adjusted: "33" })]),
       store.upsertMarketObservations([market({ marketDate: "2026-08-26", close: "35", adjusted: "34" })]),
-      store.upsertFxObservations([fx("2026-08-26", "48.1")]),
-      store.upsertFxObservations([fx("2026-08-26", "48.2")]),
     ])
 
     expect(await client.marketObservation.count()).toBe(1)
-    expect(await client.fxObservation.count()).toBe(1)
     expect(["34.00000000", "35.00000000"]).toContain(
       (await client.marketObservation.findFirstOrThrow()).closeUSD?.toFixed(8),
-    )
-    expect(["48.10000000", "48.20000000"]).toContain(
-      (await client.fxObservation.findFirstOrThrow()).rate.toFixed(8),
     )
   })
 })

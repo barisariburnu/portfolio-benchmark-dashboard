@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import type { PerformanceSeriesDto } from "@/lib/api/portfolio-contract"
-import { formatMarketDate, formatMoney, formatPercent, type DashboardCurrency } from "@/lib/format-financial"
+import { formatMarketDate, formatMoney, formatPercent } from "@/lib/format-financial"
 
 type ChartMode = "VALUE" | "RETURN"
 export type ChartRange = "ALL" | "YTD" | "1Y" | "6M"
@@ -28,7 +28,7 @@ const markerLabels: Record<PerformanceSeriesDto["markers"][number]["kind"], stri
   DEPOSIT: "Katkı", WITHDRAWAL: "Çekim", BUY: "Alım", SELL: "Satış", DRIP: "DRIP", CASH: "Nakit temettü",
 }
 
-export function PerformanceExplorer({ series, currency }: { series: PerformanceSeriesDto; currency: DashboardCurrency }) {
+export function PerformanceExplorer({ series }: { series: PerformanceSeriesDto }) {
   const [mode, setMode] = useState<ChartMode>("VALUE")
   const [range, setRange] = useState<ChartRange>("ALL")
   const visiblePoints = useMemo(() => filterPointsByRange(series.points, range), [range, series.points])
@@ -36,21 +36,17 @@ export function PerformanceExplorer({ series, currency }: { series: PerformanceS
   const chartData = useMemo(() => visiblePoints.map((point) => {
     const row: Record<string, string | number | null> = { marketDate: point.marketDate }
     if (point.portfolio.status === "available") {
-      const value = mode === "VALUE"
-        ? (currency === "TRY" ? point.portfolio.valueTRY : point.portfolio.valueUSD)
-        : (currency === "TRY" ? point.portfolio.simpleReturnTRY : point.portfolio.simpleReturn)
-      row.portfolio = value === undefined ? null : Number(value)
+      const value = mode === "VALUE" ? point.portfolio.valueUSD : point.portfolio.simpleReturn
+      row.portfolio = Number(value)
     } else row.portfolio = null
     for (const symbol of benchmarkSymbols) {
       const benchmark = point.benchmarks[symbol]
       if (benchmark?.status !== "available") { row[symbol] = null; continue }
-      const value = mode === "VALUE"
-        ? (currency === "TRY" ? benchmark.valueTRY : benchmark.valueUSD)
-        : (currency === "TRY" ? benchmark.simpleReturnTRY : benchmark.simpleReturn)
-      row[symbol] = value === undefined ? null : Number(value)
+      const value = mode === "VALUE" ? benchmark.valueUSD : benchmark.simpleReturn
+      row[symbol] = Number(value)
     }
     return row
-  }), [benchmarkSymbols, currency, mode, visiblePoints])
+  }), [benchmarkSymbols, mode, visiblePoints])
   const config: ChartConfig = {
     portfolio: { label: "Portföy", color: "var(--success)" },
     ...Object.fromEntries(benchmarkSymbols.map((symbol, index) => [symbol, {
@@ -64,8 +60,8 @@ export function PerformanceExplorer({ series, currency }: { series: PerformanceS
     : []
   const portfolioLast = last?.portfolio.status === "available" ? last.portfolio : undefined
   const portfolioSummaryValue = mode === "VALUE"
-    ? formatMoney(currency === "TRY" ? portfolioLast?.valueTRY : portfolioLast?.valueUSD, currency)
-    : formatPercent(currency === "TRY" ? portfolioLast?.simpleReturnTRY : portfolioLast?.simpleReturn)
+    ? formatMoney(portfolioLast?.valueUSD)
+    : formatPercent(portfolioLast?.simpleReturn)
 
   return (
     <Card className="gap-4 py-5">
@@ -97,10 +93,6 @@ export function PerformanceExplorer({ series, currency }: { series: PerformanceS
         </ChartContainer>
         <div aria-live="polite" className="flex flex-col gap-1 text-xs text-muted-foreground">
           <p>Portföy son {mode === "VALUE" ? "değeri" : "getirisi"}: {portfolioSummaryValue ?? "Kullanılamıyor"}.</p>
-          {mode === "RETURN" && currency === "TRY" ? benchmarkSymbols.filter((symbol) => {
-            const item = last?.benchmarks[symbol]
-            return item?.status !== "available" || item.simpleReturnTRY === undefined
-          }).map((symbol) => <p key={symbol}>{symbol} TRY getirisi kullanılamıyor; USD getirisi yerine gösterilmedi.</p>) : null}
           {visibleMarkers.length > 0 ? (
             <p className="truncate" title={visibleMarkers.map((marker) => `${formatMarketDate(marker.marketDate)} · ${markerLabels[marker.kind]}${marker.symbol ? ` (${marker.symbol})` : ""}`).join("; ")}>Olaylar: {visibleMarkers.map((marker) => `${formatMarketDate(marker.marketDate)} · ${markerLabels[marker.kind]}${marker.symbol ? ` (${marker.symbol})` : ""}`).join("; ")}.</p>
           ) : <p>Seçili aralıkta olay işareti yok.</p>}

@@ -4,9 +4,9 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { PortfolioAnalysisDto } from "@/lib/api/portfolio-contract"
-import { formatMoney, type DashboardCurrency } from "@/lib/format-financial"
+import { formatMoney } from "@/lib/format-financial"
 
-export function OverviewPanel({ analysis, currency }: { analysis: PortfolioAnalysisDto; currency: DashboardCurrency }) {
+export function OverviewPanel({ analysis }: { analysis: PortfolioAnalysisDto }) {
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
       <Card>
@@ -15,7 +15,7 @@ export function OverviewPanel({ analysis, currency }: { analysis: PortfolioAnaly
           <Table>
             <TableHeader><TableRow><TableHead>Sembol</TableHead><TableHead className="text-right">Adet</TableHead><TableHead className="text-right">Değer</TableHead></TableRow></TableHeader>
             <TableBody>{analysis.portfolio.positions.map((position) => (
-              <TableRow key={position.symbol}><TableCell className="font-medium">{position.symbol}</TableCell><TableCell className="text-right font-mono tabular-nums">{position.quantity}</TableCell><TableCell className="text-right font-mono tabular-nums">{formatMoney(currency === "USD" ? position.valueUSD : position.valueTRY, currency) ?? "Kullanılamıyor"}</TableCell></TableRow>
+              <TableRow key={position.symbol}><TableCell className="font-medium">{position.symbol}</TableCell><TableCell className="text-right font-mono tabular-nums">{position.quantity}</TableCell><TableCell className="text-right font-mono tabular-nums">{formatMoney(position.valueUSD) ?? "Kullanılamıyor"}</TableCell></TableRow>
             ))}</TableBody>
           </Table>
         </CardContent>
