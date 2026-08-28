@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
       ...events.dividends.map((event) => event.symbol),
       ...definitions.map((definition) => definition.symbol),
     ].map((symbol) => symbol.trim().toUpperCase()).filter(Boolean))].sort()
-    await ensureObservations({
+    const refreshResult = await ensureObservations({
       provider: marketHistoryProvider,
       store: observationRefreshStore,
       symbols,
@@ -56,12 +56,37 @@ export async function GET(request: NextRequest) {
     const observationGroups = await Promise.all(symbols.map((symbol) => (
       repositories.marketData.listMarketObservations(symbol, fromDate, parsedAsOf.data)
     )))
+    const zeroCacheSymbols = new Set(symbols.filter((_, index) => (
+      observationGroups[index].length === 0
+    )))
+    const configuredSymbols = new Set(definitions.map((definition) => (
+      definition.symbol.trim().toUpperCase()
+    )))
+    const benchmarkIssues = refreshResult.failures.flatMap((failure) => {
+      const symbol = failure.subject.trim().toUpperCase()
+      if (
+        failure.kind !== "MARKET"
+        || !configuredSymbols.has(symbol)
+        || !zeroCacheSymbols.has(symbol)
+      ) {
+        return []
+      }
+      return [{
+        code: failure.category === "EMPTY_RESPONSE"
+          ? "UNSUPPORTED_TOTAL_RETURN" as const
+          : "MISSING_PRICE" as const,
+        message: `Market refresh failed for ${symbol}: ${failure.category}`,
+        requestedDate: parsedAsOf.data,
+        symbol,
+      }]
+    })
     const series = buildPerformanceSeries({
       fromDate,
       asOf: parsedAsOf.data,
       ...events,
       marketObservations: observationGroups.flat(),
       benchmarks: definitions.map(({ symbol, displayName }) => ({ symbol, displayName })),
+      benchmarkIssues,
     })
     return NextResponse.json(serializeDecimals(series))
   } catch (error) {

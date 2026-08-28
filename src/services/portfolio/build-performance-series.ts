@@ -31,6 +31,7 @@ export interface BuildPerformanceSeriesInput {
   dividends: readonly DividendEvent[]
   marketObservations: readonly MarketObservation[]
   benchmarks: readonly PerformanceBenchmarkDefinition[]
+  benchmarkIssues?: readonly QualityIssue[]
 }
 
 export type SeriesValue =
@@ -97,9 +98,13 @@ function twrFromPoints(
 }
 
 export function buildPerformanceSeries(input: BuildPerformanceSeriesInput): PerformanceSeries {
-  const dates = [...new Set(input.marketObservations
+  const benchmarkIssues = input.benchmarkIssues ?? []
+  const dates = [...new Set([
+    ...input.marketObservations
     .map((observation) => observation.marketDate)
-    .filter((marketDate) => marketDate >= input.fromDate && marketDate <= input.asOf))]
+    .filter((marketDate) => marketDate >= input.fromDate && marketDate <= input.asOf),
+    ...(benchmarkIssues.length > 0 ? [input.asOf] : []),
+  ])]
     .sort()
   const points: PerformancePoint[] = []
   const allQualityIssues: QualityIssue[] = []
@@ -137,6 +142,20 @@ export function buildPerformanceSeries(input: BuildPerformanceSeriesInput): Perf
     const benchmarks: Record<string, SeriesValue> = {}
     for (const definition of input.benchmarks) {
       const symbol = definition.symbol.trim().toUpperCase()
+      const explicitIssues = benchmarkIssues.filter((issue) => (
+        issue.symbol?.trim().toUpperCase() === symbol
+        && issue.requestedDate === marketDate
+      ))
+      if (explicitIssues.length > 0) {
+        const reason = explicitIssues.map((issue) => issue.message).join(" ")
+        benchmarks[symbol] = {
+          status: "unavailable",
+          reason,
+          qualityIssues: [...explicitIssues],
+        }
+        pointQualityIssues.push(...explicitIssues)
+        continue
+      }
       try {
         const valuation = simulatePureBenchmark({
           symbol,

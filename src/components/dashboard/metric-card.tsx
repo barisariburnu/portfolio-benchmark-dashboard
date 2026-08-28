@@ -16,6 +16,9 @@ export function MetricCard({
   asOf,
   detailLabel,
   onDetail,
+  retryLabel,
+  onRetry,
+  retrying = false,
   trend = "neutral",
 }: {
   title: string
@@ -26,6 +29,9 @@ export function MetricCard({
   asOf: string
   detailLabel?: string
   onDetail?: () => void
+  retryLabel?: string
+  onRetry?: () => void
+  retrying?: boolean
   trend?: "positive" | "negative" | "neutral"
 }) {
   return (
@@ -53,11 +59,25 @@ export function MetricCard({
       </CardContent>
       <CardFooter className="min-h-8 justify-between gap-3 px-5 text-xs text-muted-foreground">
         <span>{state === "fresh" ? "Güncel" : state === "unavailable" ? "Kaynak veri eksik" : "Kontrol gerekli"} · {asOf}</span>
-        {detailLabel && onDetail ? (
-          <Button aria-label={detailLabel} onClick={onDetail} size="sm" variant="ghost">
-            {detailLabel}<ArrowRightIcon data-icon="inline-end" />
-          </Button>
-        ) : null}
+        <span className="flex items-center gap-1">
+          {retryLabel && onRetry ? (
+            <Button
+              aria-busy={retrying || undefined}
+              aria-label={retryLabel}
+              disabled={retrying}
+              onClick={onRetry}
+              size="sm"
+              variant="ghost"
+            >
+              {retrying ? "Yeniden deneniyor..." : "Yeniden Dene"}
+            </Button>
+          ) : null}
+          {detailLabel && onDetail ? (
+            <Button aria-label={detailLabel} onClick={onDetail} size="sm" variant="ghost">
+              {detailLabel}<ArrowRightIcon data-icon="inline-end" />
+            </Button>
+          ) : null}
+        </span>
       </CardFooter>
     </Card>
   )

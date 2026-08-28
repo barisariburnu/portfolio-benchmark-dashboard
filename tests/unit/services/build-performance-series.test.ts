@@ -104,4 +104,44 @@ describe("performance series orchestration", () => {
       }),
     ]))
   })
+
+  it("emits typed unavailable benchmark values when refresh fails with no cached dates", () => {
+    const result = buildPerformanceSeries({
+      fromDate: "2025-01-02",
+      asOf: "2025-01-03",
+      capitalFlows: [capitalFlow],
+      trades: [trade],
+      dividends: [],
+      marketObservations: [],
+      benchmarks: [{ symbol: "MISSING", displayName: "Missing" }],
+      benchmarkIssues: [{
+        code: "MISSING_PRICE",
+        message: "Provider refresh failed before any MISSING observation was cached",
+        requestedDate: "2025-01-03",
+        symbol: "MISSING",
+      }],
+    })
+
+    expect(result.points).toHaveLength(1)
+    expect(result.points[0]).toMatchObject({
+      marketDate: "2025-01-03",
+      benchmarks: {
+        MISSING: {
+          status: "unavailable",
+          qualityIssues: [{
+            code: "MISSING_PRICE",
+            requestedDate: "2025-01-03",
+            symbol: "MISSING",
+          }],
+        },
+      },
+    })
+    expect(result.qualityIssues).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        code: "MISSING_PRICE",
+        requestedDate: "2025-01-03",
+        symbol: "MISSING",
+      }),
+    ]))
+  })
 })

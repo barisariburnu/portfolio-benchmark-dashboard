@@ -163,6 +163,15 @@ describe("benchmark Route Handler contracts", () => {
     }))).status).toBe(409)
   })
 
+  it("rejects duplicate reorder IDs with 422 before calling the command service", async () => {
+    const response = await PUT(request("/api/benchmarks/order", "PUT", {
+      orderedIds: ["benchmark-1", "benchmark-1"],
+    }))
+
+    expect(response.status).toBe(422)
+    expect(mocks.reorder).not.toHaveBeenCalled()
+  })
+
   it("maps provider failures to 503", async () => {
     mocks.create.mockRejectedValue(new BenchmarkProviderError("provider"))
     const response = await POST(request("/api/benchmarks", "POST", { symbol: "SPY" }))

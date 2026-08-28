@@ -35,6 +35,15 @@ function responseReferences(path: string, method: string) {
   return references
 }
 
+function schemaBlock(name: string) {
+  const lines = specification.split(/\r?\n/)
+  const start = lines.findIndex((line) => line === `    ${name}:`)
+  const end = lines.findIndex((line, index) => (
+    index > start && /^    [A-Za-z]/.test(line)
+  ))
+  return lines.slice(start, end === -1 ? undefined : end).join("\n")
+}
+
 describe("benchmark OpenAPI response contract", () => {
   it("documents invalid create input and unavailable history together as HTTP 422", () => {
     const responses = responseReferences("/api/benchmarks", "post")
@@ -49,5 +58,6 @@ describe("benchmark OpenAPI response contract", () => {
 
     expect(responses.get("400")).toBeUndefined()
     expect(responses.get("422")).toBe("#/components/responses/InvalidOrder")
+    expect(schemaBlock("ReorderBenchmarksRequest")).toContain("uniqueItems: true")
   })
 })

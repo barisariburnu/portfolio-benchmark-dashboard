@@ -5,6 +5,7 @@ import {
   parsePerformanceSeries,
   parsePortfolioAnalysis,
   parseSourceEvents,
+  reorderBenchmarksSchema,
 } from "@/lib/api/portfolio-contract"
 
 const returnMetric = { status: "available", value: "10.25" }
@@ -18,6 +19,12 @@ const dividends = {
 }
 
 describe("portfolio API contract parsing", () => {
+  it("rejects duplicate benchmark IDs at the strict reorder boundary", () => {
+    expect(reorderBenchmarksSchema.safeParse({
+      orderedIds: ["benchmark-vti", "benchmark-vti"],
+    }).success).toBe(false)
+  })
+
   it("preserves exact decimal strings and discriminated return states", () => {
     const parsed = parsePortfolioAnalysis({
       asOf: "2025-12-31", methodVersion: "pure-alternative-v1",

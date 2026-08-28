@@ -20,8 +20,19 @@ function returnText(metric: AvailableBenchmark["simpleReturn"]) {
   return metric.status === "available" ? formatPercent(metric.value) : "Kullanılamıyor"
 }
 
-export function BenchmarksPanel({ analysis }: { analysis: PortfolioAnalysisDto }) {
+export function BenchmarksPanel({
+  analysis,
+  onRetry,
+  retrying = false,
+}: {
+  analysis: PortfolioAnalysisDto
+  onRetry?: () => void
+  retrying?: boolean
+}) {
   const [managerOpen, setManagerOpen] = useState(false)
+  const hasUnavailableBenchmark = analysis.benchmarks.some((benchmark) => (
+    benchmark.status === "unavailable"
+  ))
 
   return (
     <div className="flex flex-col gap-4">
@@ -41,6 +52,20 @@ export function BenchmarksPanel({ analysis }: { analysis: PortfolioAnalysisDto }
           </CardAction>
         </CardHeader>
         <CardContent>
+          {hasUnavailableBenchmark && onRetry ? (
+            <Button
+              aria-busy={retrying || undefined}
+              aria-label="Benchmark tablosu verisini yeniden dene"
+              className="mb-3"
+              disabled={retrying}
+              onClick={onRetry}
+              size="sm"
+              type="button"
+              variant="outline"
+            >
+              {retrying ? "Yeniden deneniyor..." : "Yeniden Dene"}
+            </Button>
+          ) : null}
           {analysis.benchmarks.length === 0 ? (
             <Empty className="border">
               <EmptyHeader>

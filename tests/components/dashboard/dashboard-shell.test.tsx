@@ -16,6 +16,23 @@ const analysis = parsePortfolioAnalysis({
   benchmarks: [{ id: "benchmark-vti", status: "available", symbol: "VTI", displayName: "US Market", method: "pure-adjusted-close", units: "4", valueUSD: "1200", netContributedUSD: "999", commissionUSD: "1", differenceFromPortfolioUSD: "0", simpleReturn: metric, xirr: metric, twr: metric, qualityIssues: [] }],
   dividends, qualityIssues: [],
 })
+const unavailableAnalysis = parsePortfolioAnalysis({
+  ...analysis,
+  benchmarks: [{
+    id: "benchmark-missing",
+    status: "unavailable",
+    symbol: "MISSING",
+    displayName: "Missing benchmark",
+    method: "pure-adjusted-close",
+    qualityIssues: [{
+      code: "UNSUPPORTED_TOTAL_RETURN",
+      message: "No permitted observation is available for MISSING on 2025-12-31",
+      requestedDate: "2025-12-31",
+      symbol: "MISSING",
+    }],
+  }],
+})
+const emptyBenchmarkAnalysis = parsePortfolioAnalysis({ ...analysis, benchmarks: [] })
 let currentAnalysis = analysis
 let portfolioError: Error | null = null
 let portfolioIsError = false
@@ -118,22 +135,7 @@ describe("DashboardShell", () => {
   })
 
   it("keeps the initial real dashboard loaded when its primary benchmark is unavailable", () => {
-    currentAnalysis = parsePortfolioAnalysis({
-      ...analysis,
-      benchmarks: [{
-        id: "benchmark-missing",
-        status: "unavailable",
-        symbol: "MISSING",
-        displayName: "Missing benchmark",
-        method: "pure-adjusted-close",
-        qualityIssues: [{
-          code: "UNSUPPORTED_TOTAL_RETURN",
-          message: "No permitted observation is available for MISSING on 2025-12-31",
-          requestedDate: "2025-12-31",
-          symbol: "MISSING",
-        }],
-      }],
-    })
+    currentAnalysis = unavailableAnalysis
 
     renderShell()
 
@@ -141,6 +143,44 @@ describe("DashboardShell", () => {
     expect(screen.getByRole("heading", { name: "MISSING Saf Alternatif" })).toBeInTheDocument()
     expect(screen.getByText(/MISSING için 31 Aralık 2025 tarihinde/)).toBeInTheDocument()
     expect(screen.queryByText("Veriler yüklenemedi")).not.toBeInTheDocument()
+  })
+
+  it("retries an unavailable benchmark KPI through only the portfolio query", async () => {
+    currentAnalysis = unavailableAnalysis
+
+    renderShell()
+
+    await userEvent.click(screen.getByRole("button", {
+      name: "Benchmark KPI verisini yeniden dene",
+    }))
+    expect(portfolioRefetch).toHaveBeenCalledOnce()
+    expect(seriesRefetch).not.toHaveBeenCalled()
+  })
+
+  it("retries an unavailable benchmark table through only the portfolio query", async () => {
+    activeTab = "benchmark"
+    currentAnalysis = unavailableAnalysis
+
+    renderShell()
+
+    await userEvent.click(screen.getByRole("button", {
+      name: "Benchmark tablosu verisini yeniden dene",
+    }))
+    expect(portfolioRefetch).toHaveBeenCalledOnce()
+    expect(seriesRefetch).not.toHaveBeenCalled()
+  })
+
+  it("keeps a valid empty benchmark configuration distinct from retryable unavailability", () => {
+    activeTab = "benchmark"
+    currentAnalysis = emptyBenchmarkAnalysis
+
+    renderShell()
+
+    expect(screen.getAllByText("Benchmark karşılaştırması isteğe bağlıdır.").length)
+      .toBeGreaterThan(0)
+    expect(screen.queryByRole("button", {
+      name: /Benchmark (KPI|tablosu) verisini yeniden dene/,
+    })).not.toBeInTheDocument()
   })
 
   it("passes portfolio refetch activity to the localized retry state", () => {

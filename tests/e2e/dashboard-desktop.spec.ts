@@ -91,9 +91,11 @@ test("initial load keeps the real dashboard usable when one configured benchmark
   await expect(page.getByText(/MISSING için .* düzeltilmiş toplam getiri verisi bulunamadı/).first())
     .toBeVisible()
   await expect(page.getByText("Veriler yüklenemedi")).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Benchmark KPI verisini yeniden dene" })).toBeVisible()
   await expect(page.getByRole("button", { name: "Performans verisini yeniden dene" })).toBeVisible()
 
   await page.getByRole("tab", { name: "Benchmark" }).click()
+  await expect(page.getByRole("button", { name: "Benchmark tablosu verisini yeniden dene" })).toBeVisible()
   const unavailableRow = page.getByRole("row").filter({ hasText: "MISSING" })
   await expect(unavailableRow).toContainText("Missing benchmark")
   await expect(unavailableRow).toContainText(/düzeltilmiş toplam getiri verisi bulunamadı/)

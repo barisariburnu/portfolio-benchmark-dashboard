@@ -120,6 +120,73 @@ describe("GET /api/portfolio/timeseries", () => {
     expect(mocks.buildSeries).toHaveBeenCalledOnce()
   })
 
+  it("returns per-definition typed issues when provider refresh fails with a zero cache", async () => {
+    const actual = await vi.importActual<
+      typeof import("@/services/portfolio/build-performance-series")
+    >("@/services/portfolio/build-performance-series")
+    mocks.buildSeries.mockImplementation(actual.buildPerformanceSeries)
+    mocks.listBenchmarks.mockResolvedValue([
+      {
+        id: "benchmark-spy", userId: "user-1", symbol: "SPY", displayName: "S&P 500",
+        sortOrder: 0, methodologyVersion: "pure-adjusted-close",
+      },
+      {
+        id: "benchmark-qqq", userId: "user-1", symbol: "QQQ", displayName: "Nasdaq 100",
+        sortOrder: 1, methodologyVersion: "pure-adjusted-close",
+      },
+    ])
+    mocks.ensure.mockResolvedValue({
+      refreshedSymbols: [],
+      skippedSymbols: [],
+      failures: [
+        { kind: "MARKET", subject: "SPY", category: "PROVIDER_ERROR" },
+        { kind: "MARKET", subject: "QQQ", category: "EMPTY_RESPONSE" },
+      ],
+    })
+    mocks.listMarket.mockResolvedValue([])
+
+    const response = await GET(new NextRequest(
+      "https://portfolio.example/api/portfolio/timeseries?asOf=2025-01-03",
+    ))
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.points).toHaveLength(1)
+    expect(body.points[0]).toMatchObject({
+      marketDate: "2025-01-03",
+      benchmarks: {
+        SPY: {
+          status: "unavailable",
+          qualityIssues: [{
+            code: "MISSING_PRICE",
+            requestedDate: "2025-01-03",
+            symbol: "SPY",
+          }],
+        },
+        QQQ: {
+          status: "unavailable",
+          qualityIssues: [{
+            code: "UNSUPPORTED_TOTAL_RETURN",
+            requestedDate: "2025-01-03",
+            symbol: "QQQ",
+          }],
+        },
+      },
+    })
+    expect(body.qualityIssues).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        code: "MISSING_PRICE",
+        requestedDate: "2025-01-03",
+        symbol: "SPY",
+      }),
+      expect.objectContaining({
+        code: "UNSUPPORTED_TOTAL_RETURN",
+        requestedDate: "2025-01-03",
+        symbol: "QQQ",
+      }),
+    ]))
+  })
+
   it("returns sanitized structured issues for unavailable observations", async () => {
     mocks.buildSeries.mockImplementation(() => {
       throw new UnavailableObservationError([{

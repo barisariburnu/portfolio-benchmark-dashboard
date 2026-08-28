@@ -77,7 +77,12 @@ export function DashboardShell() {
         <DataRegionState description="İlk USD katkınızı ve bağlı alımınızı İşlem Ekle akışından kaydedin." state="empty" />
       ) : (
         <>
-          <KpiGrid analysis={analysis} onNavigate={filters.setActiveTab} />
+          <KpiGrid
+            analysis={analysis}
+            onNavigate={filters.setActiveTab}
+            onRetryBenchmark={() => { void portfolioQuery.refetch() }}
+            retryingBenchmark={portfolioQuery.isFetching}
+          />
           {seriesQuery.isLoading ? <Card><CardContent className="pt-6"><Skeleton className="h-72 w-full" /></CardContent></Card>
             : seriesQuery.data ? (
               <PerformanceExplorer
@@ -98,7 +103,13 @@ export function DashboardShell() {
               ? <DividendsPanel filters={dividendFilters} onFiltersChange={setDividendFilters} summary={dividendSummary} />
               : <DataRegionState description={dividendQuery.error instanceof Error ? dividendQuery.error.message : "Temettü filtresi uygulanıyor."} state={dividendQuery.isError ? "error" : "loading"} />}
             </TabsContent>
-            <TabsContent value="benchmark"><BenchmarksPanel analysis={analysis} /></TabsContent>
+            <TabsContent value="benchmark">
+              <BenchmarksPanel
+                analysis={analysis}
+                onRetry={() => { void portfolioQuery.refetch() }}
+                retrying={portfolioQuery.isFetching}
+              />
+            </TabsContent>
             <TabsContent value="transactions">{eventsQuery.data
               ? <TransactionsPanel events={eventsQuery.data} />
               : <DataRegionState description={eventsQuery.error instanceof Error ? eventsQuery.error.message : "İşlem geçmişi yükleniyor."} state={eventsQuery.isError ? "error" : "loading"} />}

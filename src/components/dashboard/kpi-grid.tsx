@@ -14,9 +14,13 @@ function stateFromIssues(issues: PortfolioAnalysisDto["qualityIssues"]): MetricS
 export function KpiGrid({
   analysis,
   onNavigate,
+  onRetryBenchmark,
+  retryingBenchmark = false,
 }: {
   analysis: PortfolioAnalysisDto
   onNavigate: (tab: "dividends" | "benchmark") => void
+  onRetryBenchmark?: () => void
+  retryingBenchmark?: boolean
 }) {
   const { portfolio, dividends } = analysis
   const asOf = formatMarketDate(analysis.asOf)
@@ -68,6 +72,11 @@ export function KpiGrid({
         description={benchmarkIssue}
         detailLabel="Yöntemi aç"
         onDetail={() => onNavigate("benchmark")}
+        onRetry={primaryBenchmark?.status === "unavailable" ? onRetryBenchmark : undefined}
+        retryLabel={primaryBenchmark?.status === "unavailable"
+          ? "Benchmark KPI verisini yeniden dene"
+          : undefined}
+        retrying={retryingBenchmark}
         secondary={benchmarkDifference ? <>Portföy farkı {formatSignedMoney(benchmarkDifference)}</> : undefined}
         state={!primaryBenchmark ? "fresh" : primaryBenchmark.status === "unavailable" ? "unavailable" : stateFromIssues(primaryBenchmark.qualityIssues)}
         title={primaryBenchmark ? `${primaryBenchmark.symbol} Saf Alternatif` : "Benchmark karşılaştırması"}

@@ -58,10 +58,15 @@ modelini kullanın. Yedekleme, geri yükleme ve kesinti adımları
 - DRIP gerçek portföyde gelir ve yeni lot oluşturur; dış katkı veya benchmark akışı değildir.
 - Eksik piyasa verisi sıfırla ya da güncel fiyatla sessizce değiştirilmez.
 
-Ana portföy sözleşmesi:
-[portfolio-v2.openapi.yaml](specs/001-correct-portfolio-benchmark/contracts/portfolio-v2.openapi.yaml).
-Benchmark yönetimi sözleşmesi:
+Etkin USD-only çalışma zamanı sınırı
+[`src/lib/api/portfolio-contract.ts`](src/lib/api/portfolio-contract.ts) ile
+[`src/app/api/portfolio`](src/app/api/portfolio) Route Handler'larıdır. Güncel benchmark yönetimi
+sözleşmesi:
 [benchmarks.openapi.yaml](specs/005-usd-only-benchmark-management/contracts/benchmarks.openapi.yaml).
+
+[portfolio-v2.openapi.yaml](specs/001-correct-portfolio-benchmark/contracts/portfolio-v2.openapi.yaml)
+USD-only geçişinden önceki, yerini güncel çalışma zamanı ve benchmark sözleşmesine bırakmış tarihsel
+bir belgedir; etkin API sözleşmesi değildir.
 USD-only doğrulama akışı:
 [quickstart.md](specs/005-usd-only-benchmark-management/quickstart.md).
 

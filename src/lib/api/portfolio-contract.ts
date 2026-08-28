@@ -18,7 +18,10 @@ export const benchmarkListSchema = z.strictObject({
 export const createBenchmarkSchema = z.strictObject({ symbol: z.string() })
 
 export const reorderBenchmarksSchema = z.strictObject({
-  orderedIds: z.array(z.string().min(1)),
+  orderedIds: z.array(z.string().min(1)).refine(
+    (ids) => new Set(ids).size === ids.length,
+    { message: "Benchmark IDs must be unique" },
+  ),
 })
 
 export const createBenchmarkResponseSchema = z.strictObject({
