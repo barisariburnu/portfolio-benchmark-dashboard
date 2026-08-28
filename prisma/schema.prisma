@@ -151,19 +151,6 @@ model MarketObservation {
   @@index([symbol, marketDate])
 }
 
-model FxObservation {
-  id         String               @id @default(cuid())
-  pair       String
-  marketDate DateTime             @db.Date
-  source     String
-  rate       Decimal              @db.Decimal(24, 8)
-  freshness  ObservationFreshness
-  fetchedAt  DateTime             @db.Timestamptz(3)
-
-  @@unique([pair, marketDate, source])
-  @@index([pair, marketDate])
-}
-
 model BenchmarkDefinition {
   id                 String   @id @default(cuid())
   userId             String

@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client"
 import { Pool } from "pg"
 import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
@@ -22,7 +23,7 @@ describe("PostgreSQL portfolio schema", () => {
   beforeEach(async () => {
     await pool.query(`
       truncate table
-        "AuthThrottle", "BenchmarkDefinition", "FxObservation", "MarketObservation",
+        "AuthThrottle", "BenchmarkDefinition", "MarketObservation",
         "DividendEvent", "Trade", "CapitalFlow", "Setting", "User"
       restart identity cascade
     `)
@@ -30,6 +31,19 @@ describe("PostgreSQL portfolio schema", () => {
 
   afterAll(async () => {
     await pool.end()
+  })
+
+  it("omits FX persistence from Prisma and PostgreSQL", async () => {
+    const modelNames = Prisma.dmmf.datamodel.models.map((model) => model.name)
+    const tables = await pool.query<{ table_name: string }>(`
+      select table_name
+      from information_schema.tables
+      where table_schema = 'public' and table_type = 'BASE TABLE'
+    `)
+    const tableNames = tables.rows.map((row) => row.table_name)
+
+    expect(modelNames).not.toContain("FxObservation")
+    expect(tableNames).not.toContain("FxObservation")
   })
 
   it("round-trips every declared financial Decimal scale exactly", async () => {

@@ -10,6 +10,11 @@ sets artifacts to mode `600`, writes PostgreSQL custom-format dumps, and retains
 Set the host directory to an absolute owner-controlled path in production and verify that it is not
 served by the web server. The application and PostgreSQL ports remain loopback-only.
 
+The USD-only migration intentionally removes every `FxObservation` row by dropping only that
+table. Before applying it, create and checksum a fresh custom-format dump and record the currently
+running application image digest/tag. Treat that pre-migration dump and rollback image as one
+inseparable rollback pair; an old image must never start against the post-drop database.
+
 ## Daily backup
 
 1. Confirm the stack and PostgreSQL health:
@@ -64,10 +69,20 @@ Never restore over production. The script refuses a target containing any public
 
 3. Require `RESTORE_STATUS=VERIFIED`. The script verifies the checksum and archive, proves the
    target is empty, restores without changing ownership, deploys committed Prisma migrations,
-   rejects unfinished/missing migrations, and compares counts, monetary totals, open quantities,
-   and orphan ownership with the source database.
-4. Save secret-free command output with the release evidence, then terminate connections and drop
+   rejects unfinished/missing migrations, and runs `scripts/db-fingerprint.sql` against both
+   databases. The single-row fingerprint compares retained counts and totals; every persisted
+   owner, setting, capital-flow, trade, dividend, benchmark, and market-observation field; open
+   quantities; and orphan ownership. Nullable values use explicit sentinels and timestamps use
+   epoch text, so a same-count field change cannot pass as an equivalent restore. There is no FX
+   digest after the intentional table removal.
+4. Preserve the automated negative test that increases one restored trade commission by `0.01`,
+   proves the trade count is unchanged, and requires the full trade digest to change.
+5. Save secret-free command output with the release evidence, then terminate connections and drop
    only the explicitly named temporary restore database.
+
+Database administration remains private. On the server PostgreSQL is reachable only at
+`127.0.0.1:55437`; remote DBeaver access must use the SSH tunnel and loopback endpoint documented
+in `docs/runbooks/postgres-dbeaver.md`, never a public database listener.
 
 ## Failure handling
 
@@ -75,5 +90,5 @@ Never restore over production. The script refuses a target containing any public
 - A checksum, archive, migration, orphan, or reconciliation failure blocks release/cutover.
 - Disk exhaustion or an unwritable directory must be fixed before retrying; never redirect a backup
   to `/`, the repository, or a public web directory.
-- Keep the newest verified dump, its checksum, the frozen SQLite backup, and the previous application
-  image until the owner accepts the cutover.
+- Keep the newest verified dump, its checksum, the frozen SQLite backup, and the exact paired
+  rollback application image until the owner accepts the cutover.

@@ -11,7 +11,7 @@ export async function seedPortfolioOwner() {
   const passwordHash = await hashPassword("dashboard-test-password")
   await portfolioPool.query(`
     truncate table
-      "AuthThrottle", "BenchmarkDefinition", "FxObservation", "MarketObservation",
+      "AuthThrottle", "BenchmarkDefinition", "MarketObservation",
       "DividendEvent", "Trade", "CapitalFlow", "Setting", "User"
     restart identity cascade
   `)
@@ -45,11 +45,6 @@ export async function seedPortfolioOwner() {
       ('m-qqq-mid-1', 'QQQ', '2026-03-16', 'yahoo-finance', 315, 318, 'FRESH', now()),
       ('m-qqq-mid-2', 'QQQ', '2026-05-15', 'yahoo-finance', 325, 330, 'FRESH', now()),
       ('m-qqq-2', 'QQQ', '2026-08-26', 'yahoo-finance', 340, 350, 'FRESH', now());
-    insert into "FxObservation" (id, pair, "marketDate", source, rate, freshness, "fetchedAt") values
-      ('fx-1', 'USDTRY', '2026-01-02', 'fixture', 35, 'FRESH', '2026-01-02T18:00:00Z'),
-      ('fx-2', 'USDTRY', '2026-03-16', 'fixture', 36, 'FRESH', '2026-03-16T18:00:00Z'),
-      ('fx-3', 'USDTRY', '2026-05-15', 'fixture', 37, 'FRESH', '2026-05-15T18:00:00Z'),
-      ('fx-4', 'USDTRY', '2026-08-26', 'fixture', 40, 'FRESH', '2026-08-26T18:00:00Z');
   `)
 }
 

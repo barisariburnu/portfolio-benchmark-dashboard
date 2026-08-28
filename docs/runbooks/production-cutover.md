@@ -16,9 +16,11 @@ freeze, and retain the prior release until acceptance.
   and restore suites from the feature quickstart. Any unexplained failure blocks cutover.
 - Confirm free disk space is sufficient for the frozen SQLite copy, PostgreSQL import, two dumps,
   and temporary restore database.
-- Record the current `BenchmarkDefinition`, `MarketObservation`, and `FxObservation` counts plus
-  ordered benchmark ownership before any migration. A zero observation count is expected only
-  before the first hydration and must not be treated as successful post-cutover evidence.
+- Record retained-table counts, ordered benchmark ownership, the exact pre-migration
+  `FxObservation` count that the USD-only migration will intentionally remove, and the full
+  `scripts/db-fingerprint.sql` row before any migration. A zero market-observation count is
+  expected only before the first hydration and must not be treated as successful post-cutover
+  evidence.
 
 ## 2. Freeze and protect the source
 
@@ -50,7 +52,7 @@ freeze, and retain the prior release until acceptance.
    migration a second time and require zero additional rows.
 2. Start the new application image, authenticate through the public HTTPS origin, then read
    `/api/portfolio` and `/api/portfolio/timeseries` once. Allow up to 15 seconds for first hydration.
-3. Require HTTP 200 and retained coverage for BALI, SPYI, all 11 benchmark symbols, and USD/TRY.
+3. Require HTTP 200 and retained coverage for BALI, SPYI, and all 11 benchmark symbols.
    Inspect source, market date, freshness, and fetch time using the market refresh runbook.
 4. Capture response bodies and observation counts/max fetch times without cookies. Repeat both
    reads on the same UTC day. Require byte-equivalent bodies and unchanged counts/fetch times.
@@ -64,7 +66,7 @@ freeze, and retain the prior release until acceptance.
 - Start the new image behind the existing HTTPS proxy. Confirm container health within 60 seconds.
 - Verify public-origin login, Secure/HttpOnly/SameSite cookie attributes, logout, legacy-password
   Argon2id upgrade, disabled registration, rate limiting, and copied-session revocation.
-- On desktop and mobile widths, verify dashboard totals, USD/TRY view, positions, transactions,
+- On desktop and mobile widths, verify USD dashboard totals, positions, transactions,
   lifetime/YTD dividends, benchmark methodology disclosure, chart gaps/freshness, and add/edit flows.
 - Confirm DBeaver works only through the SSH tunnel to `127.0.0.1:55437`.
 - Run `scripts/network-smoke.sh` with the host's non-loopback address and require both the private
@@ -79,8 +81,8 @@ After owner acceptance, rotate the shared login password, JWT signing secret, Po
 password, and application-role password using an out-of-band password manager. Restart with the new
 values and verify login again. JWT rotation intentionally invalidates every prior session.
 
-Do not delete the SQLite source yet. Retain its protected checksum copy, the pre-cutover PostgreSQL
-dump, and the prior image for the agreed acceptance window.
+Do not delete the SQLite source yet. Retain its protected checksum copy and the exact
+pre-migration PostgreSQL dump plus prior-image pair for the agreed acceptance window.
 
 ## 6. Rollback trigger and procedure
 
@@ -103,6 +105,9 @@ unhealthy startup, or an owner rejection. Target elapsed time is under 15 minute
 
 ## 7. Release evidence — 2026-08-27 market-data hydration
 
+This section is historical pre-USD-only evidence; its FX counts and USD/TRY coverage do not
+describe the current schema or current acceptance requirements.
+
 Pre-change evidence captured at `2026-08-27T11:59:50Z` before the application image or database
 was changed:
 
@@ -122,3 +127,29 @@ was changed:
 Image rollback inputs are the protected tag above and the recorded commit. If database rollback is
 required, use the exact pre-change dump through the separately documented restore procedure; never
 restore over the production database in place or remove the current volume first.
+
+Acceptance completed at `2026-08-27T13:15:22Z` on commit
+`cfda38ef19ba7cf0d5109892e45ce1c6acdda4b4`. The healthy application image is
+`sha256:929b657bf9f931f17fb967af8dffcbecc113a7a8488cd1e74620790b83df2afe`.
+The verified post-hydration backup is
+`/home/bariburnu/personal/portfolio-benchmark-backups/portfolio-20260827T130817Z.dump`
+with its adjacent checksum. All pre-change evidence and the rollback-tagged image remain retained.
+
+## 8. USD-only migration gate
+
+Task 5 validates this procedure only against disposable local PostgreSQL databases. Before the
+production migration in Task 6:
+
+1. Freeze writes, create a fresh custom-format dump plus adjacent checksum, and record the exact
+   rollback image digest/tag. Keep the dump and image paired.
+2. Capture the full retained-data fingerprint, USD totals, dividend totals, benchmark order, and
+   the expected number of FX rows that the one-statement migration removes.
+3. Restore the dump into a separately named empty database, deploy every committed migration, and
+   require the post-migration source and restore fingerprints to match exactly.
+4. Preserve the automated negative corruption evidence: changing a restored trade commission by
+   `0.01` leaves the row count unchanged but changes `trade_digest`.
+5. Verify DBeaver reaches PostgreSQL only through its SSH tunnel to `127.0.0.1:55437`, and prove
+   the host's non-loopback database endpoint is refused.
+
+Task 6 owns the fresh production dump, migration, restore output, loaded screenshots, and final
+evidence identifiers. Do not mark the legacy T043/T044 evidence tasks complete before those checks.

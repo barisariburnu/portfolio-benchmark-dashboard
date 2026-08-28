@@ -108,22 +108,12 @@ interface NormalizedDividend {
   updatedAtIso: string
 }
 
-interface NormalizedFxObservation {
-  id: string
-  pair: "USDTRY"
-  marketDate: string
-  source: "legacy"
-  rate: string
-  fetchedAtIso: string
-}
-
 interface NormalizedLegacySource {
   users: NormalizedUser[]
   settings: NormalizedSetting[]
   capitalFlows: NormalizedFlow[]
   trades: NormalizedTrade[]
   dividends: NormalizedDividend[]
-  fxObservations: NormalizedFxObservation[]
   benchmarkDefinitions: ProjectedLegacyBenchmark[]
   transactionCount: number
 }
@@ -214,7 +204,6 @@ function readAndNormalizeSource(sourcePath: string): NormalizedLegacySource {
     const capitalFlows: NormalizedFlow[] = []
     const trades: NormalizedTrade[] = []
     const dividends: NormalizedDividend[] = []
-    const fxByDate = new Map<string, NormalizedFxObservation>()
 
     transactions.forEach((transaction, index) => {
       const priceUSD = positive(transaction.price, 8, `Transaction ${transaction.id} price`)
@@ -244,21 +233,7 @@ function readAndNormalizeSource(sourcePath: string): NormalizedLegacySource {
       }
 
       if (transaction.exchangeRate > 0) {
-        const rate = positive(transaction.exchangeRate, 8, `Transaction ${transaction.id} exchange rate`)
-        const existingFx = fxByDate.get(date)
-        if (existingFx && new Decimal(existingFx.rate).minus(rate).abs().gt("0.00000100")) {
-          throw new TypeError(`Conflicting legacy USDTRY rates on ${date}`)
-        }
-        if (!existingFx) {
-          fxByDate.set(date, {
-            id: `legacy-fx-USDTRY-${date}`,
-            pair: "USDTRY",
-            marketDate: date,
-            source: "legacy",
-            rate,
-            fetchedAtIso: updatedAtIso,
-          })
-        }
+        positive(transaction.exchangeRate, 8, `Transaction ${transaction.id} exchange rate`)
       } else if (transaction.totalTRY !== 0) {
         throw new TypeError(`Transaction ${transaction.id} has TRY value without an exchange rate`)
       }
@@ -333,7 +308,6 @@ function readAndNormalizeSource(sourcePath: string): NormalizedLegacySource {
       capitalFlows,
       trades,
       dividends,
-      fxObservations: [...fxByDate.values()].sort((left, right) => left.marketDate.localeCompare(right.marketDate)),
       benchmarkDefinitions: projectLegacyBenchmarks(normalizedSettings),
       transactionCount: transactions.length,
     }
@@ -353,9 +327,6 @@ function sourceSnapshot(source: NormalizedLegacySource): MigrationSnapshot {
     dividends: source.dividends.map(({ id, userId, kind, symbol, netUSD, reinvestedQuantity }) => ({
       id, userId, kind, symbol, netUSD, reinvestedQuantity,
     })),
-    fxObservations: source.fxObservations.map(({ id, pair, marketDate, source: observationSource, rate }) => ({
-      id, pair, marketDate, source: observationSource, rate,
-    })),
     benchmarkDefinitions: source.benchmarkDefinitions.map(({
       id, userId, symbol, displayName, sortOrder, methodologyVersion,
     }) => ({ id, userId, symbol, displayName, sortOrder, methodologyVersion })),
@@ -369,7 +340,6 @@ async function targetSnapshot(client: PoolClient): Promise<MigrationSnapshot> {
   const flows = await client.query(`select id, "userId", "amountUSD"::text as "amountUSD" from "CapitalFlow" order by id`)
   const trades = await client.query(`select id, "userId", kind::text, symbol, quantity::text, "commissionUSD"::text as "commissionUSD", "capitalFlowId" from "Trade" order by id`)
   const dividends = await client.query(`select id, "userId", kind::text, symbol, "netUSD"::text as "netUSD", "reinvestedQuantity"::text as "reinvestedQuantity" from "DividendEvent" order by id`)
-  const fxObservations = await client.query(`select id, pair, "marketDate"::text as "marketDate", source, rate::text from "FxObservation" order by id`)
   const benchmarkDefinitions = await client.query(`
     select id, "userId", symbol, "displayName", "sortOrder", "methodologyVersion"
     from "BenchmarkDefinition" order by "userId", "sortOrder", symbol
@@ -393,7 +363,6 @@ async function targetSnapshot(client: PoolClient): Promise<MigrationSnapshot> {
     capitalFlows: flows.rows,
     trades: trades.rows,
     dividends: dividends.rows,
-    fxObservations: fxObservations.rows,
     benchmarkDefinitions: benchmarkDefinitions.rows,
     ownershipValid: ownership.rows[0].valid,
   }
@@ -401,7 +370,7 @@ async function targetSnapshot(client: PoolClient): Promise<MigrationSnapshot> {
 
 function targetIsEmpty(snapshot: MigrationSnapshot): boolean {
   return snapshot.users.length + snapshot.settings.length + snapshot.capitalFlows.length
-    + snapshot.trades.length + snapshot.dividends.length + snapshot.fxObservations.length
+    + snapshot.trades.length + snapshot.dividends.length
     + snapshot.benchmarkDefinitions.length === 0
 }
 
@@ -413,7 +382,6 @@ function hasSameImportedIdentities(source: MigrationSnapshot, target: MigrationS
     capitalFlows: ids(source.capitalFlows),
     trades: ids(source.trades),
     dividends: ids(source.dividends),
-    fxObservations: ids(source.fxObservations),
     benchmarkDefinitions: ids(source.benchmarkDefinitions),
   }) === JSON.stringify({
     users: ids(target.users),
@@ -421,7 +389,6 @@ function hasSameImportedIdentities(source: MigrationSnapshot, target: MigrationS
     capitalFlows: ids(target.capitalFlows),
     trades: ids(target.trades),
     dividends: ids(target.dividends),
-    fxObservations: ids(target.fxObservations),
     benchmarkDefinitions: ids(target.benchmarkDefinitions),
   })
 }
@@ -493,12 +460,6 @@ async function insertSource(client: PoolClient, source: NormalizedLegacySource):
     `, [dividend.id, dividend.userId, dividend.kind, dividend.symbol, dividend.marketDate, dividend.netUSD,
       dividend.reinvestmentPriceUSD, dividend.reinvestedQuantity, dividend.sequence,
       dividend.idempotencyKey, dividend.notes, dividend.createdAtIso, dividend.updatedAtIso])
-  }
-  for (const observation of source.fxObservations) {
-    await client.query(`
-      insert into "FxObservation" (id, pair, "marketDate", source, rate, freshness, "fetchedAt")
-      values ($1, $2, $3, $4, $5, 'FRESH', $6)
-    `, [observation.id, observation.pair, observation.marketDate, observation.source, observation.rate, observation.fetchedAtIso])
   }
 }
 

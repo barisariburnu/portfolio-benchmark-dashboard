@@ -1,6 +1,6 @@
 # Market Data Refresh Operations
 
-The dashboard stores dated market and USD/TRY observations in PostgreSQL before calculating any
+The dashboard stores dated USD market observations in PostgreSQL before calculating any
 portfolio value. A provider response is never used as an untracked, in-memory financial fallback.
 
 ## Refresh policy
@@ -9,15 +9,15 @@ portfolio value. A provider response is never used as an untracked, in-memory fi
   benchmark symbols, then requests coverage from the earliest source event through the valuation
   date.
 - Historical ranges with retained source coverage are reused. A current valuation refreshes each
-  Yahoo Finance symbol and USD/TRY at most once per UTC day.
+  Yahoo Finance symbol at most once per UTC day.
 - Identical concurrent refreshes share one in-flight operation. Writes use unique
-  `(symbol, marketDate, source)` or `(pair, marketDate, source)` keys.
+  `(symbol, marketDate, source)` keys.
 - Revised non-null prices replace prior values. An omitted raw or adjusted price cannot erase a
   retained non-null value. Provider, empty-response, and persistence failures are isolated by
-  symbol/pair and do not delete observations.
+  symbol and do not delete observations.
 - Calculations retain the ten-day selection rule: an event uses the same or next trading day; a
   valuation uses the same or prior trading day. Missing permitted data is reported explicitly and
-  is never replaced with zero or a hard-coded FX rate.
+  is never replaced with zero or a hard-coded price.
 
 ## Inspect retained coverage
 
@@ -33,13 +33,6 @@ select symbol, source, count(*) as rows,
 from "MarketObservation"
 group by symbol, source
 order by symbol, source;
-
-select pair, source, count(*) as rows,
-       min("marketDate") as first_date, max("marketDate") as last_date,
-       max("fetchedAt") as last_fetch
-from "FxObservation"
-group by pair, source
-order by pair, source;
 ```
 
 For one incident, query only the named subject and requested ten-day window. Compare
@@ -54,7 +47,7 @@ alone.
 2. Confirm application and database health first. A persistence failure and an upstream failure
    have different remedies.
 3. From the application container, verify DNS/TLS reachability to the configured provider without
-   printing secrets. Do not introduce an alternate hard-coded price or FX source during diagnosis.
+   printing secrets. Do not introduce an alternate hard-coded price source during diagnosis.
 4. Check whether permitted retained rows exist. If they do, the calculation should continue even
    when refresh fails. If it does not, preserve the failing response and treat it as a defect.
 5. If the named date is today, remember that an event requires the same or next trading day. A
@@ -73,4 +66,3 @@ alone.
 - After retry, compare counts, maximum `fetchedAt`, benchmark order, portfolio/dividend totals, and
   the response body. A second same-day read must be byte-equivalent and must not advance fetch
   timestamps.
-

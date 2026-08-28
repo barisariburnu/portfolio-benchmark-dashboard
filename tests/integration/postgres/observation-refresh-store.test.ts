@@ -35,7 +35,7 @@ function market(input: {
 
 describe.sequential("Prisma observation refresh store", () => {
   beforeEach(async () => {
-    await client.$executeRawUnsafe(`truncate table "FxObservation", "MarketObservation"`)
+    await client.$executeRawUnsafe(`truncate table "MarketObservation"`)
   })
 
   afterAll(async () => {

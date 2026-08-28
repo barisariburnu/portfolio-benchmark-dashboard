@@ -14,7 +14,7 @@ const pool = databaseUrl ? new Pool({ connectionString: databaseUrl }) : undefin
 async function resetTarget(): Promise<void> {
   await pool!.query(`
     truncate table
-      "AuthThrottle", "BenchmarkDefinition", "FxObservation", "MarketObservation",
+      "AuthThrottle", "BenchmarkDefinition", "MarketObservation",
       "DividendEvent", "Trade", "CapitalFlow", "Setting", "User"
     restart identity cascade
   `)
@@ -28,7 +28,6 @@ async function targetCounts(): Promise<Record<string, number>> {
       (select count(*)::int from "CapitalFlow") as flows,
       (select count(*)::int from "Trade") as trades,
       (select count(*)::int from "DividendEvent") as dividends,
-      (select count(*)::int from "FxObservation") as fx,
       (select count(*)::int from "BenchmarkDefinition") as benchmarks
   `)
   return result.rows[0]
@@ -50,7 +49,7 @@ describe.skipIf(!databaseUrl).sequential("transactional SQLite importer", () => 
     expect(result.disposition).toBe("DRY_RUN")
     expect(result.report.status).toBe("VERIFIED")
     expect(result.report.sourceSha256).toMatch(/^[a-f0-9]{64}$/)
-    expect(await targetCounts()).toEqual({ users: 0, settings: 0, flows: 0, trades: 0, dividends: 0, fx: 0, benchmarks: 0 })
+    expect(await targetCounts()).toEqual({ users: 0, settings: 0, flows: 0, trades: 0, dividends: 0, benchmarks: 0 })
   })
 
   it("imports the fixture exactly and treats the same source as idempotent", async () => {
@@ -72,7 +71,7 @@ describe.skipIf(!databaseUrl).sequential("transactional SQLite importer", () => 
     expect(second.disposition).toBe("ALREADY_PRESENT")
     expect(second.report.status).toBe("VERIFIED")
     expect(await targetCounts()).toEqual({
-      users: 1, settings: 7, flows: 2, trades: 3, dividends: 2, fx: 5, benchmarks: 3,
+      users: 1, settings: 7, flows: 2, trades: 3, dividends: 2, benchmarks: 3,
     })
     const definitions = await pool!.query(`
       select id, "userId", symbol, "displayName", "sortOrder", "methodologyVersion"
@@ -109,7 +108,7 @@ describe.skipIf(!databaseUrl).sequential("transactional SQLite importer", () => 
         mode: "apply",
         runId: "fixture-orphan",
       })).rejects.toThrow(/orphan|ownership/i)
-      expect(await targetCounts()).toEqual({ users: 0, settings: 0, flows: 0, trades: 0, dividends: 0, fx: 0, benchmarks: 0 })
+      expect(await targetCounts()).toEqual({ users: 0, settings: 0, flows: 0, trades: 0, dividends: 0, benchmarks: 0 })
     } finally {
       rmSync(directory, { recursive: true, force: true })
     }
@@ -172,7 +171,7 @@ describe.skipIf(!databaseUrl).sequential("transactional SQLite importer", () => 
         mode: "apply",
         runId: "fixture-empty-username",
       })).rejects.toThrow(/username.*empty|normalization/i)
-      expect(await targetCounts()).toEqual({ users: 0, settings: 0, flows: 0, trades: 0, dividends: 0, fx: 0, benchmarks: 0 })
+      expect(await targetCounts()).toEqual({ users: 0, settings: 0, flows: 0, trades: 0, dividends: 0, benchmarks: 0 })
     } finally {
       rmSync(directory, { recursive: true, force: true })
     }
@@ -189,7 +188,7 @@ describe.skipIf(!databaseUrl).sequential("transactional SQLite importer", () => 
       },
     })).rejects.toThrow(/injected pre-commit failure/i)
 
-    expect(await targetCounts()).toEqual({ users: 0, settings: 0, flows: 0, trades: 0, dividends: 0, fx: 0, benchmarks: 0 })
+    expect(await targetCounts()).toEqual({ users: 0, settings: 0, flows: 0, trades: 0, dividends: 0, benchmarks: 0 })
   })
 
   it("rejects legacy dashboard totals that do not reconcile to source fields", async () => {
@@ -207,7 +206,7 @@ describe.skipIf(!databaseUrl).sequential("transactional SQLite importer", () => 
         mode: "apply",
         runId: "fixture-bad-totals",
       })).rejects.toThrow(/totalUSD|dashboard total/i)
-      expect(await targetCounts()).toEqual({ users: 0, settings: 0, flows: 0, trades: 0, dividends: 0, fx: 0, benchmarks: 0 })
+      expect(await targetCounts()).toEqual({ users: 0, settings: 0, flows: 0, trades: 0, dividends: 0, benchmarks: 0 })
     } finally {
       rmSync(directory, { recursive: true, force: true })
     }

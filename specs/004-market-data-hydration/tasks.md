@@ -138,8 +138,8 @@ owner-visible acceptance.
 - [x] T040 Create and checksum a new pre-change PostgreSQL dump, preserve current image/commit/SQLite evidence, and record rollback inputs in `docs/runbooks/production-cutover.md`
 - [x] T041 Deploy the versioned migration and application image, then verify container health, private app binding, loopback-only `127.0.0.1:55437`, and refused non-loopback DB access with `scripts/network-smoke.sh`
 - [x] T042 Perform authenticated production hydration and verify 200 responses, BALI/SPYI plus 11 benchmark coverage, USD/TRY coverage, benchmark order, dividends, and byte-equivalent same-day repeat output against `specs/004-market-data-hydration/quickstart.md`
-- [ ] T043 Run production backup/restore smoke and compare ownership, source-event, benchmark, market-observation, FX-observation, and dividend fingerprints using `scripts/db-backup.sh` and `scripts/db-restore-smoke.sh`
-- [ ] T044 Complete desktop and mobile visual acceptance for KPI, holdings, total dividends, benchmark table, performance chart, and quality states, recording any finding in `specs/004-market-data-hydration/quickstart.md`
+- [ ] T043 Run production backup/restore smoke after intentional FX removal and compare full retained owner, source-event, benchmark, market-observation, and dividend fingerprints using `scripts/db-backup.sh` and `scripts/db-restore-smoke.sh`
+- [ ] T044 Complete loaded desktop and mobile visual acceptance for USD KPI, holdings, total dividends, benchmark management/empty state, performance chart, and localized errors, recording any finding in `specs/004-market-data-hydration/quickstart.md`
 - [ ] T045 Request code review, resolve validated findings, and rerun affected tests before marking `specs/004-market-data-hydration/tasks.md` complete
 - [ ] T046 Merge `codex/004-market-data-hydration` into `main` only after all checks pass, push the verified result, and retain every pre-change backup and prior image
 

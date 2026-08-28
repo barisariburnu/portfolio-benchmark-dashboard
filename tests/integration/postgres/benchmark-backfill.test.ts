@@ -14,7 +14,7 @@ describe.sequential("legacy benchmark production backfill", () => {
   beforeEach(async () => {
     await pool.query(`
       truncate table
-        "AuthThrottle", "BenchmarkDefinition", "FxObservation", "MarketObservation",
+        "AuthThrottle", "BenchmarkDefinition", "MarketObservation",
         "DividendEvent", "Trade", "CapitalFlow", "Setting", "User"
       restart identity cascade
     `)

@@ -27,7 +27,7 @@ describe("PostgreSQL exact source-event commands", () => {
   beforeEach(async () => {
     await client.$executeRawUnsafe(`
       truncate table
-        "AuthThrottle", "BenchmarkDefinition", "FxObservation", "MarketObservation",
+        "AuthThrottle", "BenchmarkDefinition", "MarketObservation",
         "DividendEvent", "Trade", "CapitalFlow", "Setting", "User"
       restart identity cascade
     `)

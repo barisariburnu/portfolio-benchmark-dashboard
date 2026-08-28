@@ -16,7 +16,7 @@ function legacyHash(password: string): string {
 async function seedLegacyOwner() {
   await pool.query(`
     truncate table
-      "AuthThrottle", "BenchmarkDefinition", "FxObservation", "MarketObservation",
+      "AuthThrottle", "BenchmarkDefinition", "MarketObservation",
       "DividendEvent", "Trade", "CapitalFlow", "Setting", "User"
     restart identity cascade
   `)

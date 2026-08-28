@@ -44,14 +44,6 @@ export interface MigrationDividendRow {
   reinvestedQuantity: string | null
 }
 
-export interface MigrationFxRow {
-  id: string
-  pair: string
-  marketDate: string
-  source: string
-  rate: string
-}
-
 export interface MigrationBenchmarkRow {
   id: string
   userId: string
@@ -67,7 +59,6 @@ export interface MigrationSnapshot {
   capitalFlows: MigrationCapitalFlowRow[]
   trades: MigrationTradeRow[]
   dividends: MigrationDividendRow[]
-  fxObservations: MigrationFxRow[]
   benchmarkDefinitions: MigrationBenchmarkRow[]
   ownershipValid: boolean
 }
@@ -113,9 +104,6 @@ function sampleValues(snapshot: MigrationSnapshot) {
     commissionsUSD: sum(snapshot.trades.map((trade) => trade.commissionUSD)),
     dividendNetUSD: sum(snapshot.dividends.map((dividend) => dividend.netUSD)),
     positions: positionQuantities(snapshot),
-    fxRates: Object.fromEntries(snapshot.fxObservations
-      .map((observation) => [`${observation.pair}:${observation.marketDate}:${observation.source}`, observation.rate])
-      .sort(([left], [right]) => left.localeCompare(right))),
     benchmarks: snapshot.benchmarkDefinitions
       .slice()
       .sort((left, right) => left.userId.localeCompare(right.userId)

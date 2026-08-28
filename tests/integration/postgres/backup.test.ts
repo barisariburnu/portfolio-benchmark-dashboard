@@ -29,6 +29,12 @@ function dockerUrl(database = parsedDatabaseUrl.pathname.slice(1)): string {
   return url.toString()
 }
 
+function dockerPrismaUrl(database = parsedDatabaseUrl.pathname.slice(1)): string {
+  const url = new URL(dockerUrl(database))
+  url.searchParams.set("schema", "public")
+  return url.toString()
+}
+
 function mount(path: string, target: string, readOnly = false): string {
   return `${resolve(path)}:${target}${readOnly ? ":ro" : ""}`
 }
@@ -128,10 +134,30 @@ describe.sequential("PostgreSQL backup and restore operations", () => {
   it("restores only into an empty target, deploys migrations, and reconciles source aggregates", async () => {
     const directory = mkdtempSync(join(tmpdir(), "portfolio-restore-"))
     const databaseName = `portfolio_restore_test_${process.pid}`
+    const source = new Pool({ connectionString: databaseUrl })
     await dropDatabase(databaseName)
     await createDatabase(databaseName)
 
     try {
+      await source.query(`delete from "User" where id = 'backup-fingerprint-user'`)
+      await source.query(`
+        insert into "User" (id, username, "passwordHash", "passwordScheme")
+        values ('backup-fingerprint-user', 'backup_fingerprint_owner', 'hash', 'ARGON2ID');
+        insert into "CapitalFlow" (
+          id, "userId", kind, "marketDate", "amountUSD", sequence, "idempotencyKey", notes
+        ) values (
+          'backup-fingerprint-flow', 'backup-fingerprint-user', 'DEPOSIT', date '2026-08-26',
+          101.00, 0, 'backup-fingerprint-flow-key', 'same-count corruption fixture'
+        );
+        insert into "Trade" (
+          id, "userId", kind, symbol, "marketDate", "priceUSD", quantity,
+          "commissionUSD", "capitalFlowId", sequence, "idempotencyKey", notes
+        ) values (
+          'backup-fingerprint-trade', 'backup-fingerprint-user', 'BUY', 'VTI', date '2026-08-26',
+          100.00, 1.000000000000, 1.00, 'backup-fingerprint-flow', 1,
+          'backup-fingerprint-trade-key', 'same-count corruption fixture'
+        )
+      `)
       const dump = createBackup(directory, "20260826T120200Z")
       const output = runPostgresTool([
         "-v", mount("scripts", "/scripts", true),
@@ -140,44 +166,44 @@ describe.sequential("PostgreSQL backup and restore operations", () => {
         "sh", "-c",
         "printf '#!/bin/sh\\nexit 0\\n' >/tmp/prisma && chmod +x /tmp/prisma && PRISMA_BIN=/tmp/prisma sh /scripts/db-restore-smoke.sh /backups/portfolio-20260826T120200Z.dump",
       ], {
-        RESTORE_DATABASE_URL: dockerUrl(databaseName),
-        SOURCE_DATABASE_URL: dockerUrl(),
+        RESTORE_DATABASE_URL: dockerPrismaUrl(databaseName),
+        SOURCE_DATABASE_URL: dockerPrismaUrl(),
+        FINGERPRINT_SQL_PATH: "/scripts/db-fingerprint.sql",
       })
       expect(output).toContain("RESTORE_STATUS=VERIFIED")
 
+      const fingerprintSql = readFileSync(resolve("scripts/db-fingerprint.sql"), "utf8")
+
       const restoreScript = readFileSync(resolve("scripts/db-restore-smoke.sh"), "utf8")
-      expect(restoreScript).toMatch(/count\(\*\).*"BenchmarkDefinition"/)
-      expect(restoreScript).toMatch(/count\(\*\).*"MarketObservation"/)
-      expect(restoreScript).toMatch(/count\(\*\).*"FxObservation"/)
-      expect(restoreScript).toMatch(/benchmark_digest/)
-      expect(restoreScript).toMatch(/market_observation_digest/)
-      expect(restoreScript).toMatch(/fx_observation_digest/)
+      expect(restoreScript).toContain("FINGERPRINT_SQL_PATH")
 
       const restoredUrl = new URL(databaseUrl)
       restoredUrl.pathname = `/${databaseName}`
       restoredUrl.search = ""
       const restored = new Pool({ connectionString: restoredUrl.toString() })
       try {
+        const before = await restored.query(fingerprintSql)
+        await restored.query(
+          `update "Trade" set "commissionUSD" = "commissionUSD" + 0.01 where id = $1`,
+          ["backup-fingerprint-trade"],
+        )
+        const after = await restored.query(fingerprintSql)
+        expect(after.rows[0].trade_digest).not.toBe(before.rows[0].trade_digest)
+        expect(after.rows[0].trades).toBe(before.rows[0].trades)
+
         const tables = await restored.query(`select count(*)::int as count from information_schema.tables where table_schema = 'public'`)
         expect(tables.rows[0].count).toBeGreaterThan(0)
         const restoredReferenceCounts = await restored.query(`
           select
             (select count(*)::int from "BenchmarkDefinition") as benchmarks,
-            (select count(*)::int from "MarketObservation") as market_observations,
-            (select count(*)::int from "FxObservation") as fx_observations
+            (select count(*)::int from "MarketObservation") as market_observations
         `)
-        const source = new Pool({ connectionString: databaseUrl })
-        try {
-          const sourceReferenceCounts = await source.query(`
-            select
-              (select count(*)::int from "BenchmarkDefinition") as benchmarks,
-              (select count(*)::int from "MarketObservation") as market_observations,
-              (select count(*)::int from "FxObservation") as fx_observations
-          `)
-          expect(restoredReferenceCounts.rows[0]).toEqual(sourceReferenceCounts.rows[0])
-        } finally {
-          await source.end()
-        }
+        const sourceReferenceCounts = await source.query(`
+          select
+            (select count(*)::int from "BenchmarkDefinition") as benchmarks,
+            (select count(*)::int from "MarketObservation") as market_observations
+        `)
+        expect(restoredReferenceCounts.rows[0]).toEqual(sourceReferenceCounts.rows[0])
       } finally {
         await restored.end()
       }
@@ -195,6 +221,8 @@ describe.sequential("PostgreSQL backup and restore operations", () => {
       expect(statSync(dump).size).toBeGreaterThan(0)
     } finally {
       await dropDatabase(databaseName)
+      await source.query(`delete from "User" where id = 'backup-fingerprint-user'`)
+      await source.end()
       rmSync(directory, { recursive: true, force: true })
     }
   }, 60_000)
