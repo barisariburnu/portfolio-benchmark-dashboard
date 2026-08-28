@@ -174,7 +174,7 @@ production evidence for all stories.
 - [x] T057 Verify repeated authenticated USD-only API hashes, benchmark order, holdings, lifetime/YTD dividends, absence of exchange-rate traffic, and loopback/tunnel database exposure in specs/005-usd-only-benchmark-management/quickstart.md
 - [x] T058 Capture and inspect six loaded desktop/mobile overview, holdings, and benchmark-manager screenshots under .artifacts/production-acceptance/
 - [x] T059 Mark specs/004-market-data-hydration/tasks.md T043/T044 complete only after T049 and T058 pass, then record exact commit/image/dump/hash/timestamp evidence in specs/005-usd-only-benchmark-management/quickstart.md
-- [ ] T060 Request final code review, resolve validated findings with TDD, rerun all affected gates, and commit production evidence without merging
+- [x] T060 Request final code review, resolve validated findings with TDD, rerun all affected gates, and commit production evidence without merging
 
 ---
 
