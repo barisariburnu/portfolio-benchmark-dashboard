@@ -43,10 +43,10 @@ test("combined USD investment completes in under sixty seconds and all event typ
   await expect(page.getByText("İşlem kaydedildi.").last()).toBeVisible()
 
   await page.getByRole("tab", { name: "İşlemler" }).click()
-  await page.getByRole("button", { name: /nakit çekim.*tersle/i }).first().click()
-  await page.getByLabel("Tersleme nedeni").fill("E2E düzeltme kontrolü")
-  await page.getByRole("button", { name: "Terslemeyi Onayla" }).click()
-  await expect(page.getByText("İşlem terslendi.")).toBeVisible()
+  await page.getByRole("button", { name: /nakit çekim.*iptal et/i }).first().click()
+  await page.getByLabel("İptal nedeni").fill("E2E düzeltme kontrolü")
+  await page.getByRole("button", { name: "İptali Onayla" }).click()
+  await expect(page.getByText("İşlem iptal edildi.")).toBeVisible()
 })
 
 test("invalid sale preserves the entered quantity and explains the available limit", async ({ page }) => {

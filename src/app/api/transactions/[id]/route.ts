@@ -33,7 +33,7 @@ export async function PUT(request: NextRequest) {
   const user = await getUserFromRequest(request)
   if (!user) return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 })
   return NextResponse.json(
-    { error: "Kesin finansal kayıtlar yerinde düzenlenmez; hatalı kaydı tersleyip doğru kayıtla değiştirin." },
+    { error: "Kesin finansal kayıtlar yerinde düzenlenmez; hatalı kaydı iptal edip doğru kayıtla değiştirin." },
     { status: 405, headers: { Allow: "GET, DELETE" } },
   )
 }
@@ -43,7 +43,7 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
   if (!user) return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 })
   const { id } = await params
   const parsed = reversalRequestSchema.safeParse(await request.json().catch(() => null))
-  if (!parsed.success) return NextResponse.json({ error: "Tersleme nedeni gereklidir.", issues: parsed.error.issues }, { status: 422 })
+  if (!parsed.success) return NextResponse.json({ error: "İptal nedeni gereklidir.", issues: parsed.error.issues }, { status: 422 })
   try {
     const result = await reverseSourceEvent({
       client: db, userId: user.userId, eventId: id, reason: parsed.data.reason,
@@ -51,9 +51,9 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ success: true, ...result })
   } catch (error) {
     if (error instanceof SourceEventNotFoundError) return NextResponse.json({ error: "İşlem bulunamadı." }, { status: 404 })
-    if (error instanceof ReversalConflictError) return NextResponse.json({ error: error.message }, { status: 422 })
-    if (error instanceof RangeError) return NextResponse.json({ error: error.message }, { status: 422 })
+    if (error instanceof ReversalConflictError) return NextResponse.json({ error: "Bu işlem, sonraki kayıtları geçersiz kılacağı için iptal edilemez." }, { status: 422 })
+    if (error instanceof RangeError) return NextResponse.json({ error: "İptal nedeni 3 ile 1000 karakter arasında olmalıdır." }, { status: 422 })
     console.error("[transactions/:id] DELETE error:", error)
-    return NextResponse.json({ error: "İşlem terslenemedi." }, { status: 500 })
+    return NextResponse.json({ error: "İşlem iptal edilemedi." }, { status: 500 })
   }
 }

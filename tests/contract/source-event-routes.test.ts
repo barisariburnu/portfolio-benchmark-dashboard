@@ -122,4 +122,14 @@ describe("exact source-event write contracts", () => {
       userId: "user-1", eventId: "trade-1", reason: "Broker ekstresi düzeltmesi",
     }))
   })
+
+  it("uses cancellation wording when DELETE has no attributable reason", async () => {
+    const response = await reverseEvent(new NextRequest("https://portfolio.example/api/transactions/trade-1", {
+      method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ reason: "" }),
+    }), { params: Promise.resolve({ id: "trade-1" }) })
+
+    expect(response.status).toBe(422)
+    await expect(response.json()).resolves.toMatchObject({ error: "İptal nedeni gereklidir." })
+    expect(mocks.reverseEvent).not.toHaveBeenCalled()
+  })
 })

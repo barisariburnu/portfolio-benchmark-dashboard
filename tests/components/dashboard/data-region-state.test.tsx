@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
+import userEvent from "@testing-library/user-event"
+import { describe, expect, it, vi } from "vitest"
 
 import { DataRegionState } from "@/components/dashboard/data-region-state"
 
@@ -28,5 +29,20 @@ describe("DataRegionState", () => {
 
     expect(screen.getByText("BALI verisi bulunamadı.")).toBeInTheDocument()
     expect(screen.getByText("Veri kaynağını kontrol edip yeniden deneyin.")).toBeInTheDocument()
+  })
+
+  it.each(["error", "partial"] as const)("invokes the named retry action for a %s state", async (state) => {
+    const onRetry = vi.fn()
+    render(<DataRegionState state={state} onRetry={onRetry} />)
+
+    await userEvent.click(screen.getByRole("button", { name: "Yeniden Dene" }))
+
+    expect(onRetry).toHaveBeenCalledOnce()
+  })
+
+  it.each(["loading", "empty", "fresh", "stale", "mutation-success"] as const)("does not expose retry for a %s state", (state) => {
+    render(<DataRegionState state={state} onRetry={vi.fn()} />)
+
+    expect(screen.queryByRole("button", { name: "Yeniden Dene" })).not.toBeInTheDocument()
   })
 })

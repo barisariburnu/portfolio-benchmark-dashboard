@@ -12,13 +12,24 @@ const events = parseSourceEvents([
 ])
 
 describe("TransactionsPanel", () => {
-  it("shows reversal history and requires an attributed reason before reversing", async () => {
+  it("explains immutable cancellation without exposing reversal terminology", async () => {
     const reverseEvent = vi.fn().mockResolvedValue({})
     render(<QueryClientProvider client={new QueryClient()}><TransactionsPanel events={events} reverseEvent={reverseEvent} /></QueryClientProvider>)
-    expect(screen.getAllByText("Terslendi").length).toBeGreaterThan(0)
-    await userEvent.click(screen.getAllByRole("button", { name: "VTI satışını tersle" })[0])
-    await userEvent.type(screen.getByLabelText("Tersleme nedeni"), "Broker ekstresi düzeltmesi")
-    await userEvent.click(screen.getByRole("button", { name: "Terslemeyi Onayla" }))
+    expect(screen.getAllByText("İptal Edildi").length).toBeGreaterThan(0)
+    await userEvent.click(screen.getAllByRole("button", { name: "VTI satışını iptal et" })[0])
+    expect(screen.getByText("Bu kayıt denetim geçmişi için silinmez. İptal edildiğinde portföy hesaplarından çıkarılır; iptal nedeni ve zamanı saklanır.")).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText("İptal nedeni"), "Broker ekstresi düzeltmesi")
+    await userEvent.click(screen.getByRole("button", { name: "İptali Onayla" }))
     await waitFor(() => expect(reverseEvent).toHaveBeenCalledWith("t1", "Broker ekstresi düzeltmesi"))
+    expect(screen.queryByText(/tersle|terslendi|tersleme/i)).not.toBeInTheDocument()
+  })
+
+  it("describes a missing cancellation reason with cancellation wording", async () => {
+    render(<QueryClientProvider client={new QueryClient()}><TransactionsPanel events={events} reverseEvent={vi.fn()} /></QueryClientProvider>)
+
+    await userEvent.click(screen.getAllByRole("button", { name: "VTI satışını iptal et" })[0])
+    await userEvent.click(screen.getByRole("button", { name: "İptali Onayla" }))
+
+    expect(screen.getByText("İptal nedenini yazın.")).toBeInTheDocument()
   })
 })

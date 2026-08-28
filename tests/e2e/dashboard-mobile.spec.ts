@@ -23,32 +23,34 @@ test("390px dashboard has no page overflow and uses a drawer for event entry", a
   await page.screenshot({ path: testInfo.outputPath("dashboard-mobile-390x844.png"), fullPage: false })
   await page.getByRole("tab", { name: "Temettüler" }).click()
   await expect(page.getByRole("heading", { name: "Temettü Geliri" })).toBeVisible()
+  await page.getByRole("tab", { name: "İşlemler" }).click()
+  await expect(page.getByRole("button", { name: /iptal et/i }).first()).toBeVisible()
+  await expect(page.getByText(/tersle|terslendi|tersleme/i)).toHaveCount(0)
 })
 
-test("390px error state names a missing market date without horizontal overflow", async ({ page }) => {
-  await page.route("**/api/portfolio", async (route) => {
+test("390px performance failure retries its own region without horizontal overflow", async ({ page }) => {
+  let seriesRequests = 0
+  await page.route("**/api/portfolio/timeseries", async (route) => {
+    seriesRequests += 1
+    if (seriesRequests > 2) {
+      await route.continue()
+      return
+    }
     await route.fulfill({
       contentType: "application/json",
-      status: 422,
-      body: JSON.stringify({
-        error: "Gerekli piyasa verisi bulunamadı.",
-        qualityIssues: [{
-          code: "MISSING_PRICE",
-          message: "No permitted observation is available for BALI on 2025-01-03",
-          requestedDate: "2025-01-03",
-          symbol: "BALI",
-        }],
-      }),
+      status: 503,
+      body: JSON.stringify({ error: "Performans serisi geçici olarak yüklenemedi." }),
     })
   })
 
   await loginPortfolioOwner(page)
 
-  await expect(page.getByText(/BALI için 3 Ocak 2025 tarihinde/)).toBeVisible()
-  await expect(page.getByText("Veri kaynağını kontrol edip yeniden deneyin.")).toBeVisible()
+  await expect(page.getByText("Performans serisi geçici olarak yüklenemedi.")).toBeVisible()
+  await page.getByRole("button", { name: "Yeniden Dene" }).click()
+  await expect(page.locator(".recharts-surface")).toBeVisible()
+  expect(seriesRequests).toBe(3)
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(overflow).toBeLessThanOrEqual(0)
-  await expect(page.getByText(/^\$?0(?:[.,]0+)?$/)).toHaveCount(0)
 })
 
 test("390px benchmark manager exposes touch move controls without overflow", async ({ page }, testInfo) => {

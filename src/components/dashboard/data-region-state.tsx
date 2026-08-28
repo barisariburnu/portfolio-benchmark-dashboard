@@ -2,6 +2,7 @@ import { AlertCircleIcon, CheckCircle2Icon, Clock3Icon, DatabaseIcon } from "luc
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
 
@@ -18,9 +19,11 @@ const copy: Record<Exclude<DataRegionStateKind, "loading" | "empty">, { title: s
 export function DataRegionState({
   state,
   description,
+  onRetry,
 }: {
   state: DataRegionStateKind
   description?: string
+  onRetry?: () => void
 }) {
   if (state === "loading") {
     return (
@@ -57,6 +60,9 @@ export function DataRegionState({
         <p>{description ?? item.description}</p>
         {state === "error" && description
           ? <p>Veri kaynağını kontrol edip yeniden deneyin.</p>
+          : null}
+        {(state === "error" || state === "partial") && onRetry
+          ? <Button className="mt-3 w-fit" onClick={onRetry} size="sm" type="button" variant="outline">Yeniden Dene</Button>
           : null}
       </AlertDescription>
     </Alert>

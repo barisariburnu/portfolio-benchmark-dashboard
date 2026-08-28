@@ -19,6 +19,10 @@ const analysis = parsePortfolioAnalysis({
 let currentAnalysis = analysis
 let portfolioError: Error | null = null
 let portfolioIsError = false
+let seriesError: Error | null = null
+let seriesIsLoading = true
+const portfolioRefetch = vi.fn()
+const seriesRefetch = vi.fn()
 
 let activeTab: DashboardTab = "overview"
 const setActiveTab = vi.fn()
@@ -33,8 +37,9 @@ vi.mock("@/hooks/use-portfolio-analysis", () => ({
     isLoading: false,
     isError: portfolioIsError,
     isFetching: false,
+    refetch: portfolioRefetch,
   }),
-  usePortfolioTimeseries: () => ({ isLoading: true, isFetching: false }),
+  usePortfolioTimeseries: () => ({ data: undefined, error: seriesError, isLoading: seriesIsLoading, isFetching: false, refetch: seriesRefetch }),
 }))
 vi.mock("@/hooks/use-dividend-summary", () => ({
   useDividendSummary: () => ({ data: analysis.dividends, isLoading: false, isError: false, isFetching: false }),
@@ -53,10 +58,14 @@ describe("DashboardShell", () => {
     currentAnalysis = analysis
     portfolioError = null
     portfolioIsError = false
+    seriesError = null
+    seriesIsLoading = true
+    portfolioRefetch.mockReset()
+    seriesRefetch.mockReset()
     setActiveTab.mockClear()
   })
 
-  it("identifies the missing instrument and date with retry guidance", () => {
+  it("retries only the failed portfolio query", async () => {
     portfolioIsError = true
     portfolioError = new ApiError("Gerekli piyasa verisi bulunamadı.", 422, {
       qualityIssues: [{
@@ -72,6 +81,21 @@ describe("DashboardShell", () => {
     expect(screen.getByText("Veriler yüklenemedi")).toBeInTheDocument()
     expect(screen.getByText(/BALI için 3 Ocak 2025 tarihinde izin verilen piyasa verisi bulunamadı\./)).toBeInTheDocument()
     expect(screen.getByText(/Veri kaynağını kontrol edip yeniden deneyin\./)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Yeniden Dene" }))
+    expect(portfolioRefetch).toHaveBeenCalledOnce()
+    expect(seriesRefetch).not.toHaveBeenCalled()
+  })
+
+  it("retries only the failed performance query", async () => {
+    seriesIsLoading = false
+    seriesError = new Error("Performans serisi yüklenemedi.")
+
+    renderShell()
+
+    expect(screen.getByText("Performans serisi yüklenemedi.")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Yeniden Dene" }))
+    expect(seriesRefetch).toHaveBeenCalledOnce()
+    expect(portfolioRefetch).not.toHaveBeenCalled()
   })
 
   it("exposes all five detail destinations and the valuation date", () => {

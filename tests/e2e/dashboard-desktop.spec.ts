@@ -19,15 +19,24 @@ test("focused desktop overview exposes trusted KPIs, dividend detail, and pure b
   await page.getByRole("tab", { name: "Benchmark" }).click()
   await expect(page.getByRole("heading", { name: "Saf Alternatifler", exact: true })).toBeVisible()
   await expect(page.getByText(/Düzeltilmiş kapanış/)).toBeVisible()
+  await page.getByRole("tab", { name: "İşlemler" }).click()
+  await expect(page.getByRole("button", { name: /iptal et/i }).first()).toBeVisible()
+  await expect(page.getByText(/tersle|terslendi|tersleme/i)).toHaveCount(0)
 })
 
 test("desktop error state names a missing instrument and date without a fabricated value", async ({ page }) => {
+  let portfolioRequests = 0
   await page.route("**/api/portfolio", async (route) => {
+    portfolioRequests += 1
+    if (portfolioRequests > 2) {
+      await route.continue()
+      return
+    }
     await route.fulfill({
       contentType: "application/json",
       status: 422,
       body: JSON.stringify({
-        error: "Gerekli piyasa veya kur verisi bulunamadı.",
+        error: "Gerekli piyasa verisi bulunamadı.",
         qualityIssues: [{
           code: "MISSING_PRICE",
           message: "No permitted observation is available for BALI on 2025-01-03",
@@ -44,6 +53,9 @@ test("desktop error state names a missing instrument and date without a fabricat
   await expect(page.getByText(/BALI için 3 Ocak 2025 tarihinde/)).toBeVisible()
   await expect(page.getByText("Veri kaynağını kontrol edip yeniden deneyin.")).toBeVisible()
   await expect(page.getByText(/^\$?0(?:[.,]0+)?$/)).toHaveCount(0)
+  await page.getByRole("button", { name: "Yeniden Dene" }).click()
+  await expect(page.getByRole("heading", { name: "Portföy Özeti" })).toBeVisible()
+  expect(portfolioRequests).toBe(3)
 })
 
 test("desktop manager supports pointer order and a durable empty configuration", async ({ page }, testInfo) => {
