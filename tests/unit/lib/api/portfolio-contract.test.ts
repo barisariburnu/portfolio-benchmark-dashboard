@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   parseDividendSummary,
+  parsePerformanceSeries,
   parsePortfolioAnalysis,
   parseSourceEvents,
 } from "@/lib/api/portfolio-contract"
@@ -29,6 +30,7 @@ describe("portfolio API contract parsing", () => {
         dividends, qualityIssues: [],
       },
       benchmarks: [{
+        id: "benchmark-vti", status: "available",
         symbol: "VTI", displayName: "US Market", method: "pure-adjusted-close", units: "4.2",
         valueUSD: "1200", netContributedUSD: "999", commissionUSD: "1",
         differenceFromPortfolioUSD: "34.56789", simpleReturn: returnMetric, xirr: returnMetric,
@@ -42,6 +44,75 @@ describe("portfolio API contract parsing", () => {
 
   it("rejects binary JSON numbers at the financial boundary", () => {
     expect(() => parseDividendSummary({ ...dividends, lifetimeNetUSD: 42.5 })).toThrow()
+  })
+
+  it("parses configured benchmarks as strict available or typed unavailable alternatives", () => {
+    const parsed = parsePortfolioAnalysis({
+      asOf: "2025-12-31",
+      methodVersion: "pure-alternative-v1",
+      portfolio: {
+        asOf: "2025-12-31", methodVersion: "pure-alternative-v1", valueUSD: "1234.56789",
+        depositsUSD: "1000", withdrawalsUSD: "0", netContributedUSD: "1000",
+        commissionUSD: "1", cashUSD: "0", gainUSD: "233.56789",
+        simpleReturn: returnMetric, xirr: returnMetric, twr: returnMetric,
+        positions: [], dividends, qualityIssues: [],
+      },
+      benchmarks: [{
+        id: "benchmark-missing",
+        status: "unavailable",
+        symbol: "MISSING",
+        displayName: "Missing benchmark",
+        method: "pure-adjusted-close",
+        qualityIssues: [{
+          code: "UNSUPPORTED_TOTAL_RETURN",
+          message: "No permitted observation is available for MISSING on 2025-12-31",
+          requestedDate: "2025-12-31",
+          symbol: "MISSING",
+        }],
+      }],
+      dividends,
+      qualityIssues: [],
+    })
+
+    expect(parsed.benchmarks[0]).toMatchObject({
+      id: "benchmark-missing",
+      status: "unavailable",
+      symbol: "MISSING",
+    })
+  })
+
+  it("requires typed issues for unavailable performance benchmark values", () => {
+    const parsed = parsePerformanceSeries({
+      points: [{
+        marketDate: "2025-12-31",
+        portfolio: { status: "available", valueUSD: "100", simpleReturn: "0" },
+        benchmarks: {
+          MISSING: {
+            status: "unavailable",
+            reason: "Required observation is unavailable",
+            qualityIssues: [{
+              code: "UNSUPPORTED_TOTAL_RETURN",
+              message: "No permitted observation is available for MISSING on 2025-12-31",
+              requestedDate: "2025-12-31",
+              symbol: "MISSING",
+            }],
+          },
+        },
+        qualityIssues: [],
+      }],
+      markers: [],
+      portfolioTwr: { status: "unavailable", reason: "not enough periods" },
+      benchmarkTwrs: { MISSING: { status: "unavailable", reason: "missing observations" } },
+      qualityIssues: [],
+    })
+
+    expect(parsed.points[0].benchmarks.MISSING).toMatchObject({
+      status: "unavailable",
+      qualityIssues: [expect.objectContaining({
+        code: "UNSUPPORTED_TOTAL_RETURN",
+        symbol: "MISSING",
+      })],
+    })
   })
 
   it("rejects TRY fields from strict USD-only dividend objects", () => {

@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 
 import { PerformanceExplorer } from "@/components/dashboard/performance-explorer"
 import type { PerformanceSeriesDto } from "@/lib/api/portfolio-contract"
@@ -75,5 +75,53 @@ describe("PerformanceExplorer", () => {
     )
 
     expect(screen.getByText("Grafik serileri: Portföy, QQQ, SPY.")).toBeInTheDocument()
+  })
+
+  it("shows typed benchmark-only chart issues and retries only the performance query", async () => {
+    const onRetry = vi.fn()
+    const unavailableSeries: PerformanceSeriesDto = {
+      ...series,
+      points: series.points.map((point) => ({
+        ...point,
+        benchmarks: {
+          MISSING: {
+            status: "unavailable",
+            reason: "Required observation is unavailable",
+            qualityIssues: [{
+              code: "UNSUPPORTED_TOTAL_RETURN",
+              message: "No permitted observation is available for MISSING on 2025-01-02",
+              requestedDate: "2025-01-02",
+              symbol: "MISSING",
+            }],
+          },
+          VTI: point.benchmarks.VTI,
+        },
+      })),
+      benchmarkTwrs: {
+        MISSING: { status: "unavailable", reason: "missing observations" },
+        VTI: { status: "available", value: "5" },
+      },
+      qualityIssues: [{
+        code: "UNSUPPORTED_TOTAL_RETURN",
+        message: "No permitted observation is available for MISSING on 2025-01-02",
+        requestedDate: "2025-01-02",
+        symbol: "MISSING",
+      }],
+    }
+
+    render(
+      <PerformanceExplorer
+        benchmarkOrder={["MISSING", "VTI"]}
+        onRetry={onRetry}
+        series={unavailableSeries}
+      />,
+    )
+
+    expect(screen.getByText(
+      "MISSING için 2 Ocak 2025 tarihinde düzeltilmiş toplam getiri verisi bulunamadı.",
+    )).toBeInTheDocument()
+    expect(screen.getByText("Grafik serileri: Portföy, MISSING, VTI.")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Performans verisini yeniden dene" }))
+    expect(onRetry).toHaveBeenCalledOnce()
   })
 })

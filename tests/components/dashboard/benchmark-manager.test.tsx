@@ -43,6 +43,14 @@ function renderManager() {
   return render(<BenchmarkManager onOpenChange={() => undefined} open />)
 }
 
+function deferred() {
+  let resolve!: () => void
+  const promise = new Promise<void>((done) => {
+    resolve = done
+  })
+  return { promise, resolve }
+}
+
 describe("BenchmarkManager", () => {
   beforeEach(() => {
     hook.query.data = { benchmarks: [spy, qqq] }
@@ -129,5 +137,51 @@ describe("BenchmarkManager", () => {
     expect(screen.getByRole("button", { name: "Ekle" })).toBeDisabled()
     expect(screen.getByRole("button", { name: "SPY kaldır" })).toBeEnabled()
     expect(screen.getByRole("button", { name: "SPY aşağı taşı" })).toBeEnabled()
+  })
+
+  it("synchronously blocks duplicate add submissions before pending state renders", async () => {
+    const pending = deferred()
+    hook.add.mockReturnValue(pending.promise)
+    const user = userEvent.setup()
+    renderManager()
+
+    await user.type(screen.getByLabelText("Benchmark sembolü"), "qqq")
+    const add = screen.getByRole("button", { name: "Ekle" })
+    await user.click(add)
+    await user.click(add)
+
+    expect(hook.add).toHaveBeenCalledOnce()
+    pending.resolve()
+    await waitFor(() => expect(screen.getByLabelText("Benchmark sembolü")).toHaveValue(""))
+  })
+
+  it("synchronously blocks duplicate remove confirmations before pending state renders", async () => {
+    const pending = deferred()
+    hook.remove.mockReturnValue(pending.promise)
+    const user = userEvent.setup()
+    renderManager()
+
+    await user.click(screen.getByRole("button", { name: "SPY kaldır" }))
+    const remove = await screen.findByRole("button", { name: /^Kaldır$/ })
+    await user.click(remove)
+    await user.click(remove)
+
+    expect(hook.remove).toHaveBeenCalledOnce()
+    pending.resolve()
+    await waitFor(() => expect(remove).not.toBeInTheDocument())
+  })
+
+  it("synchronously blocks duplicate reorder actions before pending state renders", async () => {
+    const pending = deferred()
+    hook.reorder.mockReturnValue(pending.promise)
+    const user = userEvent.setup()
+    renderManager()
+
+    const moveDown = screen.getByRole("button", { name: "SPY aşağı taşı" })
+    await user.click(moveDown)
+    await user.click(moveDown)
+
+    expect(hook.reorder).toHaveBeenCalledOnce()
+    pending.resolve()
   })
 })

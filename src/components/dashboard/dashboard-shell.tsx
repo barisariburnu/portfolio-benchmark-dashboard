@@ -82,6 +82,8 @@ export function DashboardShell() {
             : seriesQuery.data ? (
               <PerformanceExplorer
                 benchmarkOrder={analysis.benchmarks.map((benchmark) => benchmark.symbol)}
+                onRetry={() => { void seriesQuery.refetch() }}
+                retrying={seriesQuery.isFetching}
                 series={seriesQuery.data}
               />
             )

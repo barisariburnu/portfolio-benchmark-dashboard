@@ -1,80 +1,81 @@
 # Portföy Benchmark Dashboard
 
-ETF yatırımlarınızı benchmark enstrümanlarıyla karşılaştırmalı analiz edin. USD ve TRY cinsinden portföy takibi sağlayan modern ve açık kaynaklı bir finansal araçtır.
+Portföy işlemlerini USD muhasebesiyle izleyen ve kullanıcının yönettiği benchmark sembolleriyle
+karşılaştıran Next.js tabanlı bir finansal analiz uygulamasıdır.
 
-## 🚀 Özellikler
+## Özellikler
 
-- **Kesin Portföy Muhasebesi**: USD katkı, komisyon, FIFO lot, satış, nakit ve DRIP temettülerini sabit ondalık hassasiyetle izleyin.
-- **Saf Benchmark Karşılaştırması**: Aynı dış USD nakit akışlarını alternatif aracın düzeltilmiş kapanışına yatırarak toplam-getiri benchmarkı oluşturun; gerçek portföyün satış ve temettülerini benchmarka kopyalamayın.
-- **Otomatik TRY İstatistikleri**: Kullanıcı yalnızca USD tutarını girer; tarihsel TRY karşılığı olay gününün saklanmış USD/TRY verisinden hesaplanır.
-- **Temettü Mutabakatı**: Ömür boyu ve yıl başından bugüne net, bilinen brüt/stopaj, sembol ve nakit/DRIP kırılımlarını USD ve tarihsel TRY ile görüntüleyin.
-- **Görsel Analiz**: Recharts kullanarak hazırlanan etkileşimli grafiklerle verilerinizi görselleştirin.
-- **Modern Arayüz**: Tailwind CSS ve shadcn/ui ile tasarlanmış, karanlık mod destekli premium kullanıcı deneyimi.
+- USD katkı, çekim, alış, satış, komisyon, nakit temettü ve DRIP olaylarını değişmez kaynak
+  kayıtlarından hesaplar.
+- Ömür boyu ve yıl başından bugüne temettü toplamlarını; sembol, nakit ve DRIP kırılımlarını
+  gösterir.
+- Her kullanıcı kendi benchmark sembollerini ekleyebilir, kaldırabilir ve sıralayabilir; boş liste
+  geçerlidir ve varsayılan semboller yeniden oluşturulmaz.
+- Benchmark karşılaştırması yalnızca aynı dış USD sermaye akışlarını alternatif enstrümana uygular.
+  Gerçek portföyün alış, satış, nakit temettü ve DRIP olayları benchmarka kopyalanmaz.
+- Benchmark toplam getirisi düzeltilmiş kapanış fiyatını ve
+  `pure-adjusted-close` metodolojisini kullanır.
+- Eksik benchmark verisini gerçek portföyü devre dışı bırakmadan ilgili KPI, tablo ve grafik
+  bölgesinde sembol/tarih bağlamıyla gösterir.
+- Masaüstü, mobil ve klavye erişimine uygun benchmark yönetimi ve etkileşimli performans grafikleri
+  sunar.
 
-## 🛠 Teknoloji Yığını
+## Teknoloji
 
-- **Frontend**: Next.js 16 (App Router), React 19, Tailwind CSS
-- **UI Bileşenleri**: shadcn/ui, Lucide Icons, Framer Motion
-- **Veri Görselleştirme**: Recharts
-- **Backend**: Next.js API Routes
-- **Veritabanı**: Prisma ORM ile PostgreSQL 17
-- **Kimlik Doğrulama**: Argon2id ve sürümlenmiş, güvenli HTTP-only oturum çerezi
-- **Paket Yöneticisi**: npm
+- Next.js 16 App Router, React 19, TypeScript
+- Tailwind CSS, shadcn/ui, Recharts
+- Prisma ORM ve PostgreSQL 17
+- Argon2id ve güvenli HTTP-only oturum çerezi
+- Vitest ve Playwright
 
-## ⚙️ Kurulum
+## Yerel kurulum
 
-### Gereksinimler
+Gereksinimler: Node.js 22, npm ve Docker Compose.
 
-- Node.js 22, npm ve Docker Compose yüklü olmalıdır.
-
-### Adımlar
-
-1. Depoyu klonlayın:
-   ```bash
-   git clone https://github.com/kullaniciadi/portfolio.git
-   cd portfolio
-   ```
-
-2. Bağımlılıkları yükleyin:
-   ```bash
-   npm ci
-   ```
-
-3. `.env.example` dosyasını `.env` olarak kopyalayın ve yer tutucuların tamamını benzersiz, güçlü değerlerle doldurun.
-
-4. PostgreSQL'i başlatın ve sürümlü şemayı uygulayın:
-   ```bash
-   docker compose up -d postgres
-   npm run db:migrate:deploy
-   ```
-
-5. Uygulamayı başlatın:
-   ```bash
-   npm run dev
-   ```
-
-## 🐳 Docker ile Çalıştırma
-
-Uygulamayı Docker kullanarak kolayca ayağa kaldırabilirsiniz:
-
-```bash
-docker-compose up --build -d
+```powershell
+npm ci
+Copy-Item .env.example .env
+docker compose up -d postgres
+npm run db:migrate:deploy
+npm run dev
 ```
 
-Uygulama varsayılan olarak yalnızca `127.0.0.1:7505`, PostgreSQL ise yalnızca
-`127.0.0.1:55437` üzerinde yayınlanır. DBeaver ile uzaktan erişim için doğrudan veritabanı
-portunu internete açmak yerine `docs/runbooks/postgres-dbeaver.md` içindeki SSH tünelini kullanın.
+`.env` içindeki yer tutucuları benzersiz ve güçlü değerlerle değiştirin. Gerçek kimlik bilgilerini,
+oturum çerezlerini veya portföy verilerini depoya eklemeyin.
 
-## Hesaplama sözleşmesi
+## Veritabanı erişimi
 
-- Finansal API istek ve yanıtlarındaki para, fiyat ve adetler JSON number değil ondalık metindir.
-- Normal BUY için dış katkı `fiyat × adet + komisyon` ile tam mutabık olmalı ve katkı ile işlem atomik kaydedilmelidir.
-- DRIP temettüsü gerçek portföyde gelir ve yeni lot oluşturur; dış katkı değildir ve komisyon taşımaz.
-- Saf benchmark yalnızca DEPOSIT/WITHDRAWAL akışlarını izler. Alternatif aracın kendi dağıtımları düzeltilmiş kapanış fiyatına dahildir.
-- Piyasa ve kur gözlemleri PostgreSQL'de saklanır; eksik veri sessizce sıfır veya güncel fiyatla değiştirilmez.
+Uygulama varsayılan olarak `127.0.0.1:7505`, PostgreSQL ise yalnızca
+`127.0.0.1:55437` üzerinde yayınlanır. Uzak DBeaver erişiminde veritabanı portunu internete
+açmayın; [PostgreSQL/DBeaver runbook](docs/runbooks/postgres-dbeaver.md) içindeki SSH tüneli
+modelini kullanın. Yedekleme, geri yükleme ve kesinti adımları
+[production cutover runbook](docs/runbooks/production-cutover.md) içinde tanımlıdır.
 
-API sözleşmesi: `specs/001-correct-portfolio-benchmark/contracts/portfolio-v2.openapi.yaml`.
+## Hesaplama ve API sözleşmeleri
 
-## 📝 Lisans
+- Finansal para, fiyat ve adet alanları API'de ondalık metin olarak taşınır.
+- Normal BUY katkısı `fiyat × adet + komisyon` ile tam mutabık ve atomiktir.
+- DRIP gerçek portföyde gelir ve yeni lot oluşturur; dış katkı veya benchmark akışı değildir.
+- Eksik piyasa verisi sıfırla ya da güncel fiyatla sessizce değiştirilmez.
 
-Bu proje MIT Lisansı ile lisanslanmıştır. Detaylar için [LICENSE](LICENSE) dosyasına bakabilirsiniz.
+Ana portföy sözleşmesi:
+[portfolio-v2.openapi.yaml](specs/001-correct-portfolio-benchmark/contracts/portfolio-v2.openapi.yaml).
+Benchmark yönetimi sözleşmesi:
+[benchmarks.openapi.yaml](specs/005-usd-only-benchmark-management/contracts/benchmarks.openapi.yaml).
+USD-only doğrulama akışı:
+[quickstart.md](specs/005-usd-only-benchmark-management/quickstart.md).
+
+## Doğrulama
+
+```powershell
+npm test
+npm run test:postgres
+npm run lint
+npm run typecheck
+npm run build
+npm run test:e2e
+```
+
+## Lisans
+
+Bu proje [MIT Lisansı](LICENSE) ile lisanslanmıştır.

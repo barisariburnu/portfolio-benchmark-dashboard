@@ -49,14 +49,12 @@ paths:
                 properties:
                   benchmark:
                     $ref: "#/components/schemas/BenchmarkDefinition"
-        "400":
-          $ref: "#/components/responses/InvalidSymbol"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "409":
           $ref: "#/components/responses/DuplicateBenchmark"
         "422":
-          $ref: "#/components/responses/UnsupportedSymbol"
+          $ref: "#/components/responses/InvalidOrUnsupportedSymbol"
         "503":
           $ref: "#/components/responses/MarketProviderUnavailable"
   /api/benchmarks/{id}:
@@ -94,12 +92,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/BenchmarkList"
-        "400":
-          $ref: "#/components/responses/InvalidOrder"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "409":
           $ref: "#/components/responses/StaleOrder"
+        "422":
+          $ref: "#/components/responses/InvalidOrder"
 components:
   securitySchemes:
     sessionCookie:
@@ -193,28 +191,35 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/ApiError"
-    InvalidSymbol:
-      description: Symbol shape is invalid.
+    InvalidOrUnsupportedSymbol:
+      description: Request or symbol shape is invalid, or no usable adjusted-close history exists.
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/ApiError"
           examples:
-            invalid:
+            invalidRequest:
+              value:
+                error:
+                  code: BENCHMARK_REQUEST_INVALID
+                  message: Geçersiz benchmark isteği.
+                  retryable: false
+            invalidSymbol:
               value:
                 error:
                   code: BENCHMARK_SYMBOL_INVALID
                   message: Sembol Yahoo Finance biçiminde olmalıdır.
                   field: symbol
                   retryable: false
+            unavailable:
+              value:
+                error:
+                  code: BENCHMARK_UNAVAILABLE
+                  message: Bu sembol için kullanılabilir düzeltilmiş kapanış geçmişi bulunamadı.
+                  field: symbol
+                  retryable: false
     DuplicateBenchmark:
       description: The normalized symbol already exists for this owner.
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ApiError"
-    UnsupportedSymbol:
-      description: Provider responded successfully but no usable adjusted-close history exists.
       content:
         application/json:
           schema:

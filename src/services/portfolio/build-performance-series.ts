@@ -2,6 +2,10 @@ import Decimal from "decimal.js"
 
 import { simulatePureBenchmark } from "../../domain/portfolio/benchmark"
 import type { Money } from "../../domain/portfolio/money"
+import {
+  sanitizedObservationIssues,
+  UnavailableObservationError,
+} from "../../domain/portfolio/observation-error"
 import { calculateRealPortfolio } from "../../domain/portfolio/portfolio"
 import type { QualityIssue } from "../../domain/portfolio/quality"
 import { calculateTwr, type TwrSubperiod } from "../../domain/portfolio/returns"
@@ -31,7 +35,7 @@ export interface BuildPerformanceSeriesInput {
 
 export type SeriesValue =
   | { status: "available"; valueUSD: Money; simpleReturn: Decimal }
-  | { status: "unavailable"; reason: string }
+  | { status: "unavailable"; reason: string; qualityIssues: QualityIssue[] }
 
 export interface PerformancePoint {
   marketDate: MarketDate
@@ -119,12 +123,15 @@ export function buildPerformanceSeries(input: BuildPerformanceSeriesInput): Perf
       }
     } catch (error) {
       const reason = error instanceof Error ? error.message : "Portfolio valuation failed"
-      portfolio = { status: "unavailable", reason }
-      pointQualityIssues.push({
-        code: "MISSING_PRICE",
-        message: reason,
-        requestedDate: marketDate,
-      })
+      const qualityIssues = error instanceof UnavailableObservationError
+        ? sanitizedObservationIssues(error)
+        : [{
+          code: "MISSING_PRICE" as const,
+          message: reason,
+          requestedDate: marketDate,
+        }]
+      portfolio = { status: "unavailable", reason, qualityIssues }
+      pointQualityIssues.push(...qualityIssues)
     }
 
     const benchmarks: Record<string, SeriesValue> = {}
@@ -147,10 +154,21 @@ export function buildPerformanceSeries(input: BuildPerformanceSeriesInput): Perf
           simpleReturn: valuation.simpleReturn,
         }
       } catch (error) {
+        const reason = error instanceof Error ? error.message : "Benchmark valuation failed"
+        const qualityIssues = error instanceof UnavailableObservationError
+          ? sanitizedObservationIssues(error)
+          : [{
+            code: "UNSUPPORTED_TOTAL_RETURN" as const,
+            message: reason,
+            requestedDate: marketDate,
+            symbol,
+          }]
         benchmarks[symbol] = {
           status: "unavailable",
-          reason: error instanceof Error ? error.message : "Benchmark valuation failed",
+          reason,
+          qualityIssues,
         }
+        pointQualityIssues.push(...qualityIssues)
       }
     }
 

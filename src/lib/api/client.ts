@@ -1,4 +1,5 @@
 import type { ZodType } from "zod"
+import type { QualityIssueDto } from "./portfolio-contract"
 
 const observationIssueCodes = new Set([
   "MISSING_PRICE",
@@ -60,6 +61,19 @@ function formatObservationDate(value: string): string | undefined {
   }).format(date)
 }
 
+export function observationIssueDescription(
+  issue: Pick<QualityIssueDto, "code" | "requestedDate" | "symbol">,
+): string | undefined {
+  const symbol = issue.symbol?.trim().toUpperCase()
+  const requestedDate = formatObservationDate(issue.requestedDate)
+  if (!symbol || !requestedDate) return undefined
+  if (issue.code !== "MISSING_PRICE" && issue.code !== "UNSUPPORTED_TOTAL_RETURN") return undefined
+  const observation = issue.code === "UNSUPPORTED_TOTAL_RETURN"
+    ? "düzeltilmiş toplam getiri verisi"
+    : "izin verilen piyasa verisi"
+  return `${symbol} için ${requestedDate} tarihinde ${observation} bulunamadı.`
+}
+
 export class ApiError extends Error {
   constructor(message: string, readonly status: number, readonly payload?: unknown) {
     super(message)
@@ -70,14 +84,8 @@ export function apiErrorDescription(error: unknown): string | undefined {
   if (!(error instanceof Error)) return undefined
   if (!(error instanceof ApiError) || error.status !== 422) return error.message
 
-  const descriptions = parseObservationIssues(error.payload).flatMap((issue) => {
-    const requestedDate = formatObservationDate(issue.requestedDate)
-    if (!requestedDate) return []
-    const observation = issue.code === "UNSUPPORTED_TOTAL_RETURN"
-      ? "düzeltilmiş toplam getiri verisi"
-      : "izin verilen piyasa verisi"
-    return [`${issue.symbol} için ${requestedDate} tarihinde ${observation} bulunamadı.`]
-  })
+  const descriptions = parseObservationIssues(error.payload)
+    .flatMap((issue) => observationIssueDescription(issue) ?? [])
 
   return descriptions.length > 0 ? descriptions.join(" ") : error.message
 }

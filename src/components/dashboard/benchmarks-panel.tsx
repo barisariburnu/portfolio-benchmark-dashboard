@@ -10,10 +10,13 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { PortfolioAnalysisDto } from "@/lib/api/portfolio-contract"
+import { observationIssueDescription } from "@/lib/api/client"
 import { formatMoney, formatPercent, formatSignedMoney } from "@/lib/format-financial"
 import { BenchmarkManager } from "./benchmark-manager"
 
-function returnText(metric: PortfolioAnalysisDto["benchmarks"][number]["simpleReturn"]) {
+type AvailableBenchmark = Extract<PortfolioAnalysisDto["benchmarks"][number], { status: "available" }>
+
+function returnText(metric: AvailableBenchmark["simpleReturn"]) {
   return metric.status === "available" ? formatPercent(metric.value) : "Kullanılamıyor"
 }
 
@@ -49,14 +52,25 @@ export function BenchmarksPanel({ analysis }: { analysis: PortfolioAnalysisDto }
           ) : <Table>
             <TableHeader><TableRow><TableHead>Alternatif</TableHead><TableHead className="text-right">Yatırılan</TableHead><TableHead className="text-right">Güncel değer</TableHead><TableHead className="text-right">Basit getiri</TableHead><TableHead className="text-right">XIRR</TableHead><TableHead className="text-right">TWR</TableHead><TableHead className="text-right">Portföy farkı</TableHead></TableRow></TableHeader>
             <TableBody>{analysis.benchmarks.map((benchmark) => (
-                <TableRow key={benchmark.symbol}>
+                <TableRow key={benchmark.id}>
                   <TableCell><div className="flex items-center gap-2"><strong>{benchmark.symbol}</strong><Badge variant="outline">Saf</Badge></div><span className="text-sm text-muted-foreground">{benchmark.displayName}</span></TableCell>
-                  <TableCell className="text-right font-mono tabular-nums">{formatMoney(benchmark.netContributedUSD)}</TableCell>
-                  <TableCell className="text-right font-mono tabular-nums">{formatMoney(benchmark.valueUSD) ?? "Kullanılamıyor"}</TableCell>
-                  <TableCell className="text-right font-mono tabular-nums">{returnText(benchmark.simpleReturn)}</TableCell>
-                  <TableCell className="text-right font-mono tabular-nums">{returnText(benchmark.xirr)}</TableCell>
-                  <TableCell className="text-right font-mono tabular-nums">{returnText(benchmark.twr)}</TableCell>
-                  <TableCell className="text-right font-mono tabular-nums">{formatSignedMoney(benchmark.differenceFromPortfolioUSD) ?? "Kullanılamıyor"}</TableCell>
+                  {benchmark.status === "available" ? (
+                    <>
+                      <TableCell className="text-right font-mono tabular-nums">{formatMoney(benchmark.netContributedUSD)}</TableCell>
+                      <TableCell className="text-right font-mono tabular-nums">{formatMoney(benchmark.valueUSD) ?? "Kullanılamıyor"}</TableCell>
+                      <TableCell className="text-right font-mono tabular-nums">{returnText(benchmark.simpleReturn)}</TableCell>
+                      <TableCell className="text-right font-mono tabular-nums">{returnText(benchmark.xirr)}</TableCell>
+                      <TableCell className="text-right font-mono tabular-nums">{returnText(benchmark.twr)}</TableCell>
+                      <TableCell className="text-right font-mono tabular-nums">{formatSignedMoney(benchmark.differenceFromPortfolioUSD) ?? "Kullanılamıyor"}</TableCell>
+                    </>
+                  ) : (
+                    <TableCell className="text-sm text-muted-foreground" colSpan={6}>
+                      {benchmark.qualityIssues
+                        .map(observationIssueDescription)
+                        .filter((description): description is string => Boolean(description))
+                        .join(" ") || "Benchmark verisi kullanılamıyor."}
+                    </TableCell>
+                  )}
                 </TableRow>
             ))}</TableBody>
           </Table>}

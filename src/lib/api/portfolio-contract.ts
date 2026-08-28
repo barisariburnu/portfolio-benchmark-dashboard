@@ -91,20 +91,31 @@ const portfolioSchema = z.strictObject({
   qualityIssues: z.array(qualityIssueSchema),
 })
 
-const benchmarkSchema = z.strictObject({
+const benchmarkBaseSchema = {
+  id: z.string(),
   symbol: z.string(),
   displayName: z.string(),
   method: z.literal("pure-adjusted-close"),
-  units: decimalStringSchema,
-  valueUSD: decimalStringSchema,
-  netContributedUSD: decimalStringSchema,
-  commissionUSD: decimalStringSchema,
-  differenceFromPortfolioUSD: decimalStringSchema,
-  simpleReturn: returnMetricSchema,
-  xirr: returnMetricSchema,
-  twr: returnMetricSchema,
   qualityIssues: z.array(qualityIssueSchema),
-})
+}
+const benchmarkSchema = z.discriminatedUnion("status", [
+  z.strictObject({
+    ...benchmarkBaseSchema,
+    status: z.literal("available"),
+    units: decimalStringSchema,
+    valueUSD: decimalStringSchema,
+    netContributedUSD: decimalStringSchema,
+    commissionUSD: decimalStringSchema,
+    differenceFromPortfolioUSD: decimalStringSchema,
+    simpleReturn: returnMetricSchema,
+    xirr: returnMetricSchema,
+    twr: returnMetricSchema,
+  }),
+  z.strictObject({
+    ...benchmarkBaseSchema,
+    status: z.literal("unavailable"),
+  }),
+])
 
 export const portfolioAnalysisSchema = z.strictObject({
   asOf: marketDateSchema,
@@ -121,7 +132,11 @@ const seriesValueSchema = z.discriminatedUnion("status", [
     valueUSD: decimalStringSchema,
     simpleReturn: decimalStringSchema,
   }),
-  z.strictObject({ status: z.literal("unavailable"), reason: z.string() }),
+  z.strictObject({
+    status: z.literal("unavailable"),
+    reason: z.string(),
+    qualityIssues: z.array(qualityIssueSchema),
+  }),
 ])
 export const performanceSeriesSchema = z.strictObject({
   points: z.array(z.strictObject({

@@ -1,7 +1,7 @@
 # USD-Only Portfolio and User-Managed Benchmarks
 
-**Date:** 2026-08-27  
-**Status:** Approved in conversation; awaiting written-spec review  
+**Date:** 2026-08-27
+**Status:** Approved and implemented
 **Scope classification:** Architectural
 
 ## 1. Purpose
@@ -232,4 +232,3 @@ Implementation follows test-driven development. Tests are added or changed befor
 9. Full test, lint, typecheck, build, backup/restore, API, database exposure, and loaded desktop/mobile
    acceptance gates pass before merge.
 10. Deployment is reversible using a verified dump and matching rollback image.
-

@@ -6,6 +6,15 @@ export class BenchmarkConflictError extends Error {}
 export class BenchmarkNotFoundError extends Error {}
 export class BenchmarkOrderConflictError extends Error {}
 
+async function lockBenchmarkOwner(
+  transaction: Prisma.TransactionClient,
+  userId: string,
+): Promise<void> {
+  await transaction.$queryRaw`
+    select pg_advisory_xact_lock(hashtextextended(${userId}, 0))::text as locked
+  `
+}
+
 export function normalizeBenchmarkSymbol(value: string): string {
   const symbol = value.trim().toUpperCase()
   if (!/^[A-Z0-9.^=-]{1,20}$/.test(symbol)) {
@@ -46,6 +55,7 @@ export async function createBenchmarkDefinition(input: {
 
   try {
     const created = await input.client.$transaction(async (transaction) => {
+      await lockBenchmarkOwner(transaction, input.userId)
       const aggregate = await transaction.benchmarkDefinition.aggregate({
         where: { userId: input.userId },
         _max: { sortOrder: true },
@@ -74,12 +84,30 @@ export async function deleteBenchmarkDefinition(input: {
   userId: string
   id: string
 }): Promise<void> {
-  const deleted = await input.client.benchmarkDefinition.deleteMany({
-    where: { id: input.id, userId: input.userId },
+  await input.client.$transaction(async (transaction) => {
+    await lockBenchmarkOwner(transaction, input.userId)
+    const existing = await transaction.benchmarkDefinition.findFirst({
+      where: { id: input.id, userId: input.userId },
+      select: { id: true },
+    })
+    if (!existing) {
+      throw new BenchmarkNotFoundError("Benchmark bulunamadı.")
+    }
+    await transaction.benchmarkDefinition.delete({ where: { id: existing.id } })
+    const remaining = await transaction.benchmarkDefinition.findMany({
+      where: { userId: input.userId },
+      orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+      select: { id: true, sortOrder: true },
+    })
+    await Promise.all(remaining.map((row, sortOrder) => (
+      row.sortOrder === sortOrder
+        ? Promise.resolve()
+        : transaction.benchmarkDefinition.update({
+          where: { id: row.id },
+          data: { sortOrder },
+        })
+    )))
   })
-  if (deleted.count === 0) {
-    throw new BenchmarkNotFoundError("Benchmark bulunamadı.")
-  }
 }
 
 export async function reorderBenchmarkDefinitions(input: {
@@ -87,25 +115,33 @@ export async function reorderBenchmarkDefinitions(input: {
   userId: string
   orderedIds: readonly string[]
 }): Promise<readonly BenchmarkDefinition[]> {
-  return input.client.$transaction(async (transaction) => {
-    const existing = await transaction.benchmarkDefinition.findMany({
-      where: { userId: input.userId },
+  try {
+    return await input.client.$transaction(async (transaction) => {
+      await lockBenchmarkOwner(transaction, input.userId)
+      const existing = await transaction.benchmarkDefinition.findMany({
+        where: { userId: input.userId },
+      })
+      const existingIds = new Set(existing.map((row) => row.id))
+      const requestedIds = new Set(input.orderedIds)
+      const exactSet = requestedIds.size === input.orderedIds.length
+        && requestedIds.size === existingIds.size
+        && [...requestedIds].every((id) => existingIds.has(id))
+      if (!exactSet) {
+        throw new BenchmarkOrderConflictError("Benchmark sırası güncel listeyle eşleşmiyor.")
+      }
+
+      const rows = await Promise.all(input.orderedIds.map((id, sortOrder) => (
+        transaction.benchmarkDefinition.update({
+          where: { id },
+          data: { sortOrder },
+        })
+      )))
+      return rows.map(benchmarkDefinition)
     })
-    const existingIds = new Set(existing.map((row) => row.id))
-    const requestedIds = new Set(input.orderedIds)
-    const exactSet = requestedIds.size === input.orderedIds.length
-      && requestedIds.size === existingIds.size
-      && [...requestedIds].every((id) => existingIds.has(id))
-    if (!exactSet) {
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
       throw new BenchmarkOrderConflictError("Benchmark sırası güncel listeyle eşleşmiyor.")
     }
-
-    const rows = await Promise.all(input.orderedIds.map((id, sortOrder) => (
-      transaction.benchmarkDefinition.update({
-        where: { id },
-        data: { sortOrder },
-      })
-    )))
-    return rows.map(benchmarkDefinition)
-  })
+    throw error
+  }
 }

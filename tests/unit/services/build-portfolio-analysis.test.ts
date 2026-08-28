@@ -17,13 +17,62 @@ describe("portfolio analysis orchestration", () => {
     expect(response.portfolio).not.toHaveProperty("netContributedTRY")
     expect(response.portfolio).not.toHaveProperty("simpleReturnTRY")
     expect(response.dividends.lifetimeNetUSD.toFixed(2)).toBe(goldenPortfolio.expected.dividends.lifetimeNetUSD)
-    expect(response.benchmarks[0].valueUSD.toFixed(2)).toBe(goldenPortfolio.expected.benchmark.valueUSD)
-    expect(response.benchmarks[0]).not.toHaveProperty("valueTRY")
-    expect(response.benchmarks[0].differenceFromPortfolioUSD.toFixed(2)).toBe(goldenPortfolio.expected.benchmark.differenceFromPortfolioUSD)
-    expect(response.benchmarks[0]).not.toHaveProperty("differenceFromPortfolioTRY")
+    const primaryBenchmark = response.benchmarks[0]
+    expect(primaryBenchmark.status).toBe("available")
+    if (primaryBenchmark.status !== "available") throw new Error("Expected available benchmark")
+    expect(primaryBenchmark.valueUSD.toFixed(2)).toBe(goldenPortfolio.expected.benchmark.valueUSD)
+    expect(primaryBenchmark).not.toHaveProperty("valueTRY")
+    expect(primaryBenchmark.differenceFromPortfolioUSD.toFixed(2)).toBe(goldenPortfolio.expected.benchmark.differenceFromPortfolioUSD)
+    expect(primaryBenchmark).not.toHaveProperty("differenceFromPortfolioTRY")
     expect(response.portfolio.xirr.status).toBe("available")
-    expect(response.benchmarks[0].xirr.status).toBe("available")
+    expect(primaryBenchmark.xirr.status).toBe("available")
     expect(response.qualityIssues.some((issue) => issue.code === "FALLBACK_DATE" && issue.requestedDate === "2025-01-04")).toBe(true)
+  })
+
+  it("keeps the real portfolio and every configured benchmark when one benchmark observation is unavailable", async () => {
+    const repositories = createGoldenRepositories()
+    const listDefinitions = repositories.benchmarks.listForUser
+    repositories.benchmarks.listForUser = async (userId) => [
+      {
+        id: "benchmark-missing",
+        userId,
+        symbol: "MISSING",
+        displayName: "Missing benchmark",
+        sortOrder: 0,
+        methodologyVersion: "pure-adjusted-close",
+      },
+      ...(await listDefinitions(userId)).map((definition) => ({
+        ...definition,
+        sortOrder: definition.sortOrder + 1,
+      })),
+    ]
+
+    const response = await buildPortfolioAnalysis({
+      userId: goldenPortfolio.userId,
+      asOf: goldenPortfolio.asOf,
+      repositories,
+    })
+
+    expect(response.portfolio.valueUSD.toFixed(2)).toBe(goldenPortfolio.expected.valueUSD)
+    expect(response.dividends.lifetimeNetUSD.toFixed(2)).toBe(
+      goldenPortfolio.expected.dividends.lifetimeNetUSD,
+    )
+    expect(response.benchmarks).toHaveLength(2)
+    expect(response.benchmarks[0]).toMatchObject({
+      id: "benchmark-missing",
+      symbol: "MISSING",
+      displayName: "Missing benchmark",
+      status: "unavailable",
+      qualityIssues: [{
+        code: "UNSUPPORTED_TOTAL_RETURN",
+        requestedDate: "2024-01-02",
+        symbol: "MISSING",
+      }],
+    })
+    expect(response.benchmarks[1]).toMatchObject({
+      symbol: "VTI",
+      status: "available",
+    })
   })
 
   it("rejects source events owned by another user", async () => {

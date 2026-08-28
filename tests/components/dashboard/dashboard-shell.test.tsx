@@ -13,7 +13,7 @@ const dividends = { lifetimeNetUSD: "20", yearToDateNetUSD: "5", knownGrossUSD: 
 const analysis = parsePortfolioAnalysis({
   asOf: "2025-12-31", methodVersion: "pure-alternative-v1",
   portfolio: { asOf: "2025-12-31", methodVersion: "pure-alternative-v1", valueUSD: "1200", depositsUSD: "1000", withdrawalsUSD: "0", netContributedUSD: "1000", commissionUSD: "1", cashUSD: "0", gainUSD: "200", simpleReturn: metric, xirr: metric, twr: metric, positions: [], dividends, qualityIssues: [] },
-  benchmarks: [{ symbol: "VTI", displayName: "US Market", method: "pure-adjusted-close", units: "4", valueUSD: "1200", netContributedUSD: "999", commissionUSD: "1", differenceFromPortfolioUSD: "0", simpleReturn: metric, xirr: metric, twr: metric, qualityIssues: [] }],
+  benchmarks: [{ id: "benchmark-vti", status: "available", symbol: "VTI", displayName: "US Market", method: "pure-adjusted-close", units: "4", valueUSD: "1200", netContributedUSD: "999", commissionUSD: "1", differenceFromPortfolioUSD: "0", simpleReturn: metric, xirr: metric, twr: metric, qualityIssues: [] }],
   dividends, qualityIssues: [],
 })
 let currentAnalysis = analysis
@@ -115,6 +115,32 @@ describe("DashboardShell", () => {
     await userEvent.click(screen.getByRole("button", { name: "Yeniden Dene" }))
     expect(portfolioRefetch).toHaveBeenCalledOnce()
     expect(seriesRefetch).not.toHaveBeenCalled()
+  })
+
+  it("keeps the initial real dashboard loaded when its primary benchmark is unavailable", () => {
+    currentAnalysis = parsePortfolioAnalysis({
+      ...analysis,
+      benchmarks: [{
+        id: "benchmark-missing",
+        status: "unavailable",
+        symbol: "MISSING",
+        displayName: "Missing benchmark",
+        method: "pure-adjusted-close",
+        qualityIssues: [{
+          code: "UNSUPPORTED_TOTAL_RETURN",
+          message: "No permitted observation is available for MISSING on 2025-12-31",
+          requestedDate: "2025-12-31",
+          symbol: "MISSING",
+        }],
+      }],
+    })
+
+    renderShell()
+
+    expect(screen.getByRole("heading", { name: "Güncel Portföy" })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "MISSING Saf Alternatif" })).toBeInTheDocument()
+    expect(screen.getByText(/MISSING için 31 Aralık 2025 tarihinde/)).toBeInTheDocument()
+    expect(screen.queryByText("Veriler yüklenemedi")).not.toBeInTheDocument()
   })
 
   it("passes portfolio refetch activity to the localized retry state", () => {

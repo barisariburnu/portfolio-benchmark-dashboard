@@ -3,10 +3,13 @@
 import { useMemo, useState } from "react"
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts"
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import type { PerformanceSeriesDto } from "@/lib/api/portfolio-contract"
+import { observationIssueDescription } from "@/lib/api/client"
 import { formatMarketDate, formatMoney, formatPercent } from "@/lib/format-financial"
 
 type ChartMode = "VALUE" | "RETURN"
@@ -31,9 +34,13 @@ const markerLabels: Record<PerformanceSeriesDto["markers"][number]["kind"], stri
 export function PerformanceExplorer({
   series,
   benchmarkOrder,
+  onRetry,
+  retrying = false,
 }: {
   series: PerformanceSeriesDto
   benchmarkOrder?: readonly string[]
+  onRetry?: () => void
+  retrying?: boolean
 }) {
   const [mode, setMode] = useState<ChartMode>("VALUE")
   const [range, setRange] = useState<ChartRange>("ALL")
@@ -42,6 +49,13 @@ export function PerformanceExplorer({
   const benchmarkSymbols = benchmarkOrder
     ? benchmarkOrder.filter((symbol) => symbol in availableBenchmarks)
     : Object.keys(availableBenchmarks)
+  const benchmarkIssueDescriptions = [...new Set(visiblePoints.flatMap((point) => (
+    benchmarkSymbols.flatMap((symbol) => {
+      const value = point.benchmarks[symbol]
+      if (value?.status !== "unavailable") return []
+      return value.qualityIssues.flatMap((issue) => observationIssueDescription(issue) ?? [])
+    })
+  )))]
   const chartData = useMemo(() => visiblePoints.map((point) => {
     const row: Record<string, string | number | null> = { marketDate: point.marketDate }
     if (point.portfolio.status === "available") {
@@ -90,6 +104,28 @@ export function PerformanceExplorer({
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-3 px-5">
+        {benchmarkIssueDescriptions.length > 0 ? (
+          <Alert role="status">
+            <AlertTitle>Benchmark verisi kullanılamıyor</AlertTitle>
+            <AlertDescription>
+              <p>{benchmarkIssueDescriptions.join(" ")}</p>
+              {onRetry ? (
+                <Button
+                  aria-busy={retrying || undefined}
+                  aria-label="Performans verisini yeniden dene"
+                  className="mt-3 w-fit"
+                  disabled={retrying}
+                  onClick={onRetry}
+                  size="sm"
+                  type="button"
+                  variant="outline"
+                >
+                  {retrying ? "Yeniden deneniyor..." : "Yeniden Dene"}
+                </Button>
+              ) : null}
+            </AlertDescription>
+          </Alert>
+        ) : null}
         <p className="sr-only">Grafik serileri: {["Portföy", ...benchmarkSymbols].join(", ")}.</p>
         <ChartContainer className="h-[220px] w-full min-h-0 aspect-auto sm:h-[200px]" config={config}>
           <LineChart accessibilityLayer data={chartData} margin={{ left: 4, right: 20, top: 12, bottom: 4 }}>

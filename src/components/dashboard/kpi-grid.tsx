@@ -2,6 +2,7 @@ import Decimal from "decimal.js"
 
 import { MetricCard, type MetricState } from "./metric-card"
 import type { PortfolioAnalysisDto } from "@/lib/api/portfolio-contract"
+import { observationIssueDescription } from "@/lib/api/client"
 import { formatMarketDate, formatMoney, formatPercent, formatSignedMoney } from "@/lib/format-financial"
 
 function stateFromIssues(issues: PortfolioAnalysisDto["qualityIssues"]): MetricState {
@@ -26,8 +27,12 @@ export function KpiGrid({
   const contribution = portfolio.netContributedUSD
   const dividendValue = dividends.lifetimeNetUSD
   const dividendYtd = dividends.yearToDateNetUSD
-  const benchmarkValue = primaryBenchmark?.valueUSD
-  const benchmarkDifference = primaryBenchmark?.differenceFromPortfolioUSD
+  const availableBenchmark = primaryBenchmark?.status === "available" ? primaryBenchmark : undefined
+  const benchmarkValue = availableBenchmark?.valueUSD
+  const benchmarkDifference = availableBenchmark?.differenceFromPortfolioUSD
+  const benchmarkIssue = primaryBenchmark?.status === "unavailable"
+    ? primaryBenchmark.qualityIssues.map(observationIssueDescription).find(Boolean)
+    : undefined
   const portfolioState = stateFromIssues(portfolio.qualityIssues)
 
   return (
@@ -60,13 +65,14 @@ export function KpiGrid({
       />
       <MetricCard
         asOf={asOf}
+        description={benchmarkIssue}
         detailLabel="Yöntemi aç"
         onDetail={() => onNavigate("benchmark")}
         secondary={benchmarkDifference ? <>Portföy farkı {formatSignedMoney(benchmarkDifference)}</> : undefined}
-        state={!primaryBenchmark ? "fresh" : !benchmarkValue ? "unavailable" : stateFromIssues(primaryBenchmark.qualityIssues)}
+        state={!primaryBenchmark ? "fresh" : primaryBenchmark.status === "unavailable" ? "unavailable" : stateFromIssues(primaryBenchmark.qualityIssues)}
         title={primaryBenchmark ? `${primaryBenchmark.symbol} Saf Alternatif` : "Benchmark karşılaştırması"}
         trend={benchmarkDifference && new Decimal(benchmarkDifference).gte(0) ? "positive" : "negative"}
-        value={primaryBenchmark ? formatMoney(benchmarkValue) : "Benchmark seçilmedi"}
+        value={!primaryBenchmark ? "Benchmark seçilmedi" : formatMoney(benchmarkValue)}
       />
     </section>
   )

@@ -147,10 +147,16 @@ export interface BenchmarkDefinition {
   methodologyVersion: "pure-adjusted-close"
 }
 
-export interface BenchmarkAnalysis {
+interface BenchmarkAnalysisBase {
+  id: string
   symbol: string
   displayName: string
   method: "pure-adjusted-close"
+  qualityIssues: readonly QualityIssue[]
+}
+
+export interface AvailableBenchmarkAnalysis extends BenchmarkAnalysisBase {
+  status: "available"
   units: Decimal
   valueUSD: Money
   netContributedUSD: Money
@@ -159,8 +165,13 @@ export interface BenchmarkAnalysis {
   simpleReturn: ReturnMetric
   xirr: ReturnMetric
   twr: ReturnMetric
-  qualityIssues: readonly QualityIssue[]
 }
+
+export interface UnavailableBenchmarkAnalysis extends BenchmarkAnalysisBase {
+  status: "unavailable"
+}
+
+export type BenchmarkAnalysis = AvailableBenchmarkAnalysis | UnavailableBenchmarkAnalysis
 
 export interface PortfolioAnalysisResponse {
   asOf: MarketDate

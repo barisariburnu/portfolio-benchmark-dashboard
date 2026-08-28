@@ -1,6 +1,10 @@
 import { simulatePureBenchmark } from "../../domain/portfolio/benchmark"
 import { summarizeDividends } from "../../domain/portfolio/dividends"
 import { money, storedMoney } from "../../domain/portfolio/money"
+import {
+  sanitizedObservationIssues,
+  UnavailableObservationError,
+} from "../../domain/portfolio/observation-error"
 import { calculateRealPortfolio } from "../../domain/portfolio/portfolio"
 import type { QualityIssue } from "../../domain/portfolio/quality"
 import { calculateXirr } from "../../domain/portfolio/returns"
@@ -144,28 +148,42 @@ export async function buildPortfolioAnalysis(
     .slice()
     .sort((left, right) => left.sortOrder - right.sortOrder || left.symbol.localeCompare(right.symbol))
     .map((definition) => {
-      const valuation = simulatePureBenchmark({
-        symbol: definition.symbol,
-        displayName: definition.displayName,
-        asOf: input.asOf,
-        capitalFlows: events.capitalFlows,
-        trades: events.trades,
-        dividends: events.dividends,
-        observations: marketObservations,
-      })
-      return {
-        symbol: valuation.symbol,
-        displayName: valuation.displayName,
-        method: valuation.method,
-        units: valuation.units,
-        valueUSD: valuation.valueUSD,
-        netContributedUSD: valuation.netContributedUSD,
-        commissionUSD: valuation.commissionUSD,
-        differenceFromPortfolioUSD: storedMoney(real.valueUSD.minus(valuation.valueUSD)),
-        simpleReturn: { status: "available", value: valuation.simpleReturn },
-        xirr: calculateXirr(investorCashFlows(events.capitalFlows, input.asOf, valuation.valueUSD)),
-        twr: unavailableTwr(),
-        qualityIssues: valuation.qualityIssues,
+      try {
+        const valuation = simulatePureBenchmark({
+          symbol: definition.symbol,
+          displayName: definition.displayName,
+          asOf: input.asOf,
+          capitalFlows: events.capitalFlows,
+          trades: events.trades,
+          dividends: events.dividends,
+          observations: marketObservations,
+        })
+        return {
+          id: definition.id,
+          status: "available" as const,
+          symbol: valuation.symbol,
+          displayName: valuation.displayName,
+          method: valuation.method,
+          units: valuation.units,
+          valueUSD: valuation.valueUSD,
+          netContributedUSD: valuation.netContributedUSD,
+          commissionUSD: valuation.commissionUSD,
+          differenceFromPortfolioUSD: storedMoney(real.valueUSD.minus(valuation.valueUSD)),
+          simpleReturn: { status: "available" as const, value: valuation.simpleReturn },
+          xirr: calculateXirr(investorCashFlows(events.capitalFlows, input.asOf, valuation.valueUSD)),
+          twr: unavailableTwr(),
+          qualityIssues: valuation.qualityIssues,
+        }
+      } catch (error) {
+        if (!(error instanceof UnavailableObservationError)) throw error
+        return {
+          id: definition.id,
+          status: "unavailable" as const,
+          symbol: definition.symbol.trim().toUpperCase(),
+          displayName: definition.displayName,
+          method: definition.methodologyVersion,
+          qualityIssues: sanitizedObservationIssues(error),
+        }
       }
     })
 

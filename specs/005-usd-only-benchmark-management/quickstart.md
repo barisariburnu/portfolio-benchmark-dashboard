@@ -1,7 +1,7 @@
 # Quickstart: Validate USD-Only Benchmark Management
 
-**Feature**: [spec.md](spec.md)  
-**Data model**: [data-model.md](data-model.md)  
+**Feature**: [spec.md](spec.md)
+**Data model**: [data-model.md](data-model.md)
 **Benchmark contract**: [contracts/benchmarks.openapi.yaml](contracts/benchmarks.openapi.yaml)
 
 ## 1. Prerequisites

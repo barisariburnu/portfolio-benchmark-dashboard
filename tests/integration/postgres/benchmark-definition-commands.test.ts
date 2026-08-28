@@ -21,6 +21,36 @@ const pool = new Pool({
 })
 const client = new PrismaClient({ adapter: new PrismaPg(pool) })
 
+function delay(milliseconds: number) {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds))
+}
+
+async function installMutationDelay(operation: "INSERT" | "DELETE") {
+  await client.$executeRawUnsafe(`
+    create or replace function benchmark_mutation_delay() returns trigger
+    language plpgsql as $$
+    begin
+      perform pg_sleep(0.25);
+      if TG_OP = 'DELETE' then
+        return OLD;
+      end if;
+      return NEW;
+    end;
+    $$;
+    drop trigger if exists benchmark_mutation_delay_trigger on "BenchmarkDefinition";
+    create trigger benchmark_mutation_delay_trigger
+      before ${operation} on "BenchmarkDefinition"
+      for each row execute function benchmark_mutation_delay();
+  `)
+}
+
+async function removeMutationDelay() {
+  await client.$executeRawUnsafe(`
+    drop trigger if exists benchmark_mutation_delay_trigger on "BenchmarkDefinition";
+    drop function if exists benchmark_mutation_delay();
+  `)
+}
+
 describe.sequential("PostgreSQL owner-scoped benchmark commands", () => {
   beforeEach(async () => {
     await client.$executeRawUnsafe(`
@@ -112,6 +142,121 @@ describe.sequential("PostgreSQL owner-scoped benchmark commands", () => {
     await deleteBenchmarkDefinition({ client, userId: "user-1", id: owned.id })
     expect(await client.benchmarkDefinition.findUnique({ where: { id: foreign.id } })).not.toBeNull()
     expect(await client.marketObservation.count()).toBe(1)
+  })
+
+  it("compacts positions after deleting a middle definition", async () => {
+    const rows = await Promise.all(["VTI", "SPY", "QQQ"].map((symbol, sortOrder) => (
+      client.benchmarkDefinition.create({ data: {
+        userId: "user-1", symbol, displayName: symbol, sortOrder,
+        methodologyVersion: "pure-adjusted-close",
+      } })
+    )))
+
+    await deleteBenchmarkDefinition({ client, userId: "user-1", id: rows[1].id })
+
+    expect((await client.benchmarkDefinition.findMany({
+      where: { userId: "user-1" },
+      orderBy: { sortOrder: "asc" },
+    })).map(({ symbol, sortOrder }) => ({ symbol, sortOrder }))).toEqual([
+      { symbol: "VTI", sortOrder: 0 },
+      { symbol: "QQQ", sortOrder: 1 },
+    ])
+  })
+
+  it("serializes simultaneous different-symbol creates into unique dense positions", async () => {
+    await installMutationDelay("INSERT")
+    try {
+      const outcomes = await Promise.allSettled([
+        createBenchmarkDefinition({
+          client, userId: "user-1", symbol: "SPY", validate: async () => undefined,
+        }),
+        createBenchmarkDefinition({
+          client, userId: "user-1", symbol: "QQQ", validate: async () => undefined,
+        }),
+      ])
+
+      expect(outcomes.every((outcome) => outcome.status === "fulfilled")).toBe(true)
+      expect((await client.benchmarkDefinition.findMany({
+        where: { userId: "user-1" },
+        orderBy: { sortOrder: "asc" },
+      })).map((row) => row.sortOrder)).toEqual([0, 1])
+    } finally {
+      await removeMutationDelay()
+    }
+  })
+
+  it("returns a typed stale-order conflict when reorder races an add that linearizes first", async () => {
+    const rows = await Promise.all(["VTI", "SPY"].map((symbol, sortOrder) => (
+      client.benchmarkDefinition.create({ data: {
+        userId: "user-1", symbol, displayName: symbol, sortOrder,
+        methodologyVersion: "pure-adjusted-close",
+      } })
+    )))
+    await installMutationDelay("INSERT")
+    try {
+      const addPromise = createBenchmarkDefinition({
+        client, userId: "user-1", symbol: "QQQ", validate: async () => undefined,
+      })
+      await delay(50)
+      const reorderPromise = reorderBenchmarkDefinitions({
+        client,
+        userId: "user-1",
+        orderedIds: [rows[1].id, rows[0].id],
+      })
+      const [addOutcome, reorderOutcome] = await Promise.allSettled([
+        addPromise,
+        reorderPromise,
+      ])
+
+      expect(addOutcome.status).toBe("fulfilled")
+      expect(reorderOutcome).toMatchObject({
+        status: "rejected",
+        reason: expect.any(BenchmarkOrderConflictError),
+      })
+      expect((await client.benchmarkDefinition.findMany({
+        where: { userId: "user-1" },
+        orderBy: { sortOrder: "asc" },
+      })).map((row) => row.sortOrder)).toEqual([0, 1, 2])
+    } finally {
+      await removeMutationDelay()
+    }
+  })
+
+  it("returns a typed stale-order conflict when reorder races a delete that linearizes first", async () => {
+    const rows = await Promise.all(["VTI", "SPY", "QQQ"].map((symbol, sortOrder) => (
+      client.benchmarkDefinition.create({ data: {
+        userId: "user-1", symbol, displayName: symbol, sortOrder,
+        methodologyVersion: "pure-adjusted-close",
+      } })
+    )))
+    await installMutationDelay("DELETE")
+    try {
+      const deletePromise = deleteBenchmarkDefinition({
+        client, userId: "user-1", id: rows[1].id,
+      })
+      await delay(50)
+      const reorderPromise = reorderBenchmarkDefinitions({
+        client,
+        userId: "user-1",
+        orderedIds: [rows[2].id, rows[1].id, rows[0].id],
+      })
+      const [deleteOutcome, reorderOutcome] = await Promise.allSettled([
+        deletePromise,
+        reorderPromise,
+      ])
+
+      expect(deleteOutcome.status).toBe("fulfilled")
+      expect(reorderOutcome).toMatchObject({
+        status: "rejected",
+        reason: expect.any(BenchmarkOrderConflictError),
+      })
+      expect((await client.benchmarkDefinition.findMany({
+        where: { userId: "user-1" },
+        orderBy: { sortOrder: "asc" },
+      })).map((row) => row.sortOrder)).toEqual([0, 1])
+    } finally {
+      await removeMutationDelay()
+    }
   })
 
   it.each([

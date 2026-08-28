@@ -24,6 +24,81 @@ test("focused desktop overview exposes trusted KPIs, dividend detail, and pure b
   await expect(page.getByText(/tersle|terslendi|tersleme/i)).toHaveCount(0)
 })
 
+test("initial load keeps the real dashboard usable when one configured benchmark is unavailable", async ({ page }) => {
+  await page.route("**/api/portfolio", async (route) => {
+    const response = await route.fetch()
+    const body = await response.json()
+    const issue = {
+      code: "UNSUPPORTED_TOTAL_RETURN",
+      message: `No permitted observation is available for MISSING on ${body.asOf}`,
+      requestedDate: body.asOf,
+      symbol: "MISSING",
+    }
+    await route.fulfill({
+      response,
+      json: {
+        ...body,
+        benchmarks: [{
+          id: "benchmark-missing",
+          status: "unavailable",
+          symbol: "MISSING",
+          displayName: "Missing benchmark",
+          method: "pure-adjusted-close",
+          qualityIssues: [issue],
+        }, ...body.benchmarks],
+        qualityIssues: [...body.qualityIssues, issue],
+      },
+    })
+  })
+  await page.route("**/api/portfolio/timeseries", async (route) => {
+    const response = await route.fetch()
+    const body = await response.json()
+    const requestedDate = body.points[0]?.marketDate ?? "2026-01-02"
+    const issue = {
+      code: "UNSUPPORTED_TOTAL_RETURN",
+      message: `No permitted observation is available for MISSING on ${requestedDate}`,
+      requestedDate,
+      symbol: "MISSING",
+    }
+    await route.fulfill({
+      response,
+      json: {
+        ...body,
+        points: body.points.map((point: Record<string, unknown> & { benchmarks: object }) => ({
+          ...point,
+          benchmarks: {
+            MISSING: {
+              status: "unavailable",
+              reason: "Required observation is unavailable",
+              qualityIssues: [issue],
+            },
+            ...point.benchmarks,
+          },
+        })),
+        benchmarkTwrs: {
+          MISSING: { status: "unavailable", reason: "missing observations" },
+          ...body.benchmarkTwrs,
+        },
+        qualityIssues: [issue, ...body.qualityIssues],
+      },
+    })
+  })
+
+  await loginPortfolioOwner(page)
+
+  await expect(page.getByRole("heading", { name: "Güncel Portföy" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "MISSING Saf Alternatif" })).toBeVisible()
+  await expect(page.getByText(/MISSING için .* düzeltilmiş toplam getiri verisi bulunamadı/).first())
+    .toBeVisible()
+  await expect(page.getByText("Veriler yüklenemedi")).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Performans verisini yeniden dene" })).toBeVisible()
+
+  await page.getByRole("tab", { name: "Benchmark" }).click()
+  const unavailableRow = page.getByRole("row").filter({ hasText: "MISSING" })
+  await expect(unavailableRow).toContainText("Missing benchmark")
+  await expect(unavailableRow).toContainText(/düzeltilmiş toplam getiri verisi bulunamadı/)
+})
+
 test("desktop error state names a missing instrument and date without a fabricated value", async ({ page }) => {
   let portfolioRequests = 0
   await page.route("**/api/portfolio", async (route) => {

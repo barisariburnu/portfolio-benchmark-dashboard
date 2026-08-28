@@ -124,6 +124,59 @@ describe("GET /api/portfolio", () => {
     })
   })
 
+  it("returns HTTP 200 with real portfolio data and an explicit unavailable benchmark", async () => {
+    mocks.getUser.mockResolvedValue({ userId: goldenPortfolio.userId, username: "owner" })
+    mocks.ensure.mockResolvedValue({
+      refreshedSymbols: [],
+      skippedSymbols: ["AAPL", "MISSING", "MSFT", "VTI"],
+      failures: [],
+    })
+    const repositories = createGoldenRepositories()
+    const listDefinitions = repositories.benchmarks.listForUser
+    repositories.benchmarks.listForUser = async (userId) => [
+      {
+        id: "benchmark-missing",
+        userId,
+        symbol: "MISSING",
+        displayName: "Missing benchmark",
+        sortOrder: 0,
+        methodologyVersion: "pure-adjusted-close",
+      },
+      ...(await listDefinitions(userId)).map((definition) => ({
+        ...definition,
+        sortOrder: definition.sortOrder + 1,
+      })),
+    ]
+    mocks.repositories.sourceEvents = repositories.sourceEvents
+    mocks.repositories.marketData = repositories.marketData
+    mocks.repositories.benchmarks = repositories.benchmarks
+    const actual = await vi.importActual<typeof import("@/services/portfolio/build-portfolio-analysis")>(
+      "@/services/portfolio/build-portfolio-analysis",
+    )
+    mocks.build.mockImplementation(actual.buildPortfolioAnalysis)
+
+    const response = await GET(new NextRequest(
+      `https://portfolio.example/api/portfolio?asOf=${goldenPortfolio.asOf}`,
+    ))
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.portfolio.valueUSD).toBe("2052")
+    expect(body.benchmarks).toEqual([
+      expect.objectContaining({
+        id: "benchmark-missing",
+        status: "unavailable",
+        symbol: "MISSING",
+        qualityIssues: [expect.objectContaining({
+          code: "UNSUPPORTED_TOTAL_RETURN",
+          requestedDate: "2024-01-02",
+          symbol: "MISSING",
+        })],
+      }),
+      expect.objectContaining({ status: "available", symbol: "VTI" }),
+    ])
+  })
+
   it("continues from retained observations when the provider refresh fails", async () => {
     mocks.getUser.mockResolvedValue({ userId: "user-1", username: "owner" })
     mocks.ensure.mockResolvedValue({

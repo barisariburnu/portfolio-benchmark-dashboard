@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type FormEvent } from "react"
+import { useRef, useState, type FormEvent } from "react"
 import {
   closestCenter,
   DndContext,
@@ -169,6 +169,9 @@ export function BenchmarkManager({
   const [symbol, setSymbol] = useState("")
   const [error, setError] = useState<string>()
   const [selected, setSelected] = useState<BenchmarkDefinitionDto>()
+  const addInFlight = useRef(false)
+  const removeInFlightId = useRef<string | undefined>(undefined)
+  const reorderInFlight = useRef(false)
   const definitions = query.data?.benchmarks ?? []
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -177,6 +180,8 @@ export function BenchmarkManager({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (addInFlight.current) return
+    addInFlight.current = true
     const normalized = symbol.trim().toUpperCase()
     setSymbol(normalized)
     setError(undefined)
@@ -185,15 +190,21 @@ export function BenchmarkManager({
       setSymbol("")
     } catch (caught) {
       setError(apiErrorDescription(caught) ?? "Benchmark eklenemedi.")
+    } finally {
+      addInFlight.current = false
     }
   }
 
   async function applyOrder(ordered: readonly BenchmarkDefinitionDto[]) {
+    if (reorderInFlight.current) return
+    reorderInFlight.current = true
     setError(undefined)
     try {
       await reorder(ordered.map((definition) => definition.id))
     } catch (caught) {
       setError(apiErrorDescription(caught) ?? "Benchmark sırası güncellenemedi.")
+    } finally {
+      reorderInFlight.current = false
     }
   }
 
@@ -210,13 +221,16 @@ export function BenchmarkManager({
   }
 
   async function confirmRemove() {
-    if (!selected) return
+    if (!selected || removeInFlightId.current === selected.id) return
+    const selectedId = selected.id
+    removeInFlightId.current = selectedId
     setError(undefined)
     try {
-      await remove(selected.id)
+      await remove(selectedId)
     } catch (caught) {
       setError(apiErrorDescription(caught) ?? "Benchmark kaldırılamadı.")
     } finally {
+      removeInFlightId.current = undefined
       setSelected(undefined)
     }
   }

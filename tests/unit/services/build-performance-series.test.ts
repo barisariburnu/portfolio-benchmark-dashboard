@@ -81,5 +81,27 @@ describe("performance series orchestration", () => {
       { marketDate: "2025-01-03", missing: "unavailable", vti: "available" },
       { marketDate: "2025-01-06", missing: "unavailable", vti: "available" },
     ])
+    expect(result.points[0].benchmarks.MISSING).toMatchObject({
+      status: "unavailable",
+      qualityIssues: [{
+        code: "UNSUPPORTED_TOTAL_RETURN",
+        requestedDate: "2025-01-02",
+        symbol: "MISSING",
+      }],
+    })
+    expect(result.points[0].qualityIssues).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        code: "UNSUPPORTED_TOTAL_RETURN",
+        requestedDate: "2025-01-02",
+        symbol: "MISSING",
+      }),
+    ]))
+    expect(result.qualityIssues).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        code: "UNSUPPORTED_TOTAL_RETURN",
+        requestedDate: "2025-01-02",
+        symbol: "MISSING",
+      }),
+    ]))
   })
 })
