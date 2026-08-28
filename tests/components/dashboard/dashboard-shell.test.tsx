@@ -19,6 +19,8 @@ const analysis = parsePortfolioAnalysis({
 let currentAnalysis = analysis
 let portfolioError: Error | null = null
 let portfolioIsError = false
+let portfolioHasCachedData = false
+let portfolioIsFetching = false
 let seriesError: Error | null = null
 let seriesIsLoading = true
 const portfolioRefetch = vi.fn()
@@ -32,11 +34,11 @@ vi.mock("@/hooks/use-dashboard-filters", () => ({
 }))
 vi.mock("@/hooks/use-portfolio-analysis", () => ({
   usePortfolioAnalysis: () => ({
-    data: portfolioIsError ? undefined : currentAnalysis,
+    data: portfolioIsError && !portfolioHasCachedData ? undefined : currentAnalysis,
     error: portfolioError,
     isLoading: false,
     isError: portfolioIsError,
-    isFetching: false,
+    isFetching: portfolioIsFetching,
     refetch: portfolioRefetch,
   }),
   usePortfolioTimeseries: () => ({ data: undefined, error: seriesError, isLoading: seriesIsLoading, isFetching: false, refetch: seriesRefetch }),
@@ -58,6 +60,8 @@ describe("DashboardShell", () => {
     currentAnalysis = analysis
     portfolioError = null
     portfolioIsError = false
+    portfolioHasCachedData = false
+    portfolioIsFetching = false
     seriesError = null
     seriesIsLoading = true
     portfolioRefetch.mockReset()
@@ -96,6 +100,34 @@ describe("DashboardShell", () => {
     await userEvent.click(screen.getByRole("button", { name: "Yeniden Dene" }))
     expect(seriesRefetch).toHaveBeenCalledOnce()
     expect(portfolioRefetch).not.toHaveBeenCalled()
+  })
+
+  it("keeps cached dashboard regions available and localizes a portfolio refresh failure", async () => {
+    portfolioIsError = true
+    portfolioHasCachedData = true
+    portfolioError = new Error("Portföy yenilenemedi.")
+    activeTab = "benchmark"
+
+    renderShell()
+
+    expect(screen.getByRole("button", { name: "Benchmarkları Yönet" })).toBeInTheDocument()
+    expect(screen.getByText("Portföy yenilenemedi.")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Yeniden Dene" }))
+    expect(portfolioRefetch).toHaveBeenCalledOnce()
+    expect(seriesRefetch).not.toHaveBeenCalled()
+  })
+
+  it("passes portfolio refetch activity to the localized retry state", () => {
+    portfolioIsError = true
+    portfolioHasCachedData = true
+    portfolioIsFetching = true
+    portfolioError = new Error("Portföy yenilenemedi.")
+
+    renderShell()
+
+    const retry = screen.getByRole("button", { name: "Yeniden deneniyor..." })
+    expect(retry).toBeDisabled()
+    expect(retry).toHaveAttribute("aria-busy", "true")
   })
 
   it("exposes all five detail destinations and the valuation date", () => {

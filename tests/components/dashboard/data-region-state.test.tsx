@@ -45,4 +45,15 @@ describe("DataRegionState", () => {
 
     expect(screen.queryByRole("button", { name: "Yeniden Dene" })).not.toBeInTheDocument()
   })
+
+  it("disables retry and announces an in-flight refetch", async () => {
+    const onRetry = vi.fn()
+    render(<DataRegionState state="error" onRetry={onRetry} retrying />)
+
+    const retry = screen.getByRole("button", { name: "Yeniden deneniyor..." })
+    expect(retry).toBeDisabled()
+    expect(retry).toHaveAttribute("aria-busy", "true")
+    await userEvent.click(retry)
+    expect(onRetry).not.toHaveBeenCalled()
+  })
 })

@@ -20,10 +20,12 @@ export function DataRegionState({
   state,
   description,
   onRetry,
+  retrying = false,
 }: {
   state: DataRegionStateKind
   description?: string
   onRetry?: () => void
+  retrying?: boolean
 }) {
   if (state === "loading") {
     return (
@@ -62,7 +64,7 @@ export function DataRegionState({
           ? <p>Veri kaynağını kontrol edip yeniden deneyin.</p>
           : null}
         {(state === "error" || state === "partial") && onRetry
-          ? <Button className="mt-3 w-fit" onClick={onRetry} size="sm" type="button" variant="outline">Yeniden Dene</Button>
+          ? <Button aria-busy={retrying || undefined} className="mt-3 w-fit" disabled={retrying} onClick={onRetry} size="sm" type="button" variant="outline">{retrying ? "Yeniden deneniyor..." : "Yeniden Dene"}</Button>
           : null}
       </AlertDescription>
     </Alert>

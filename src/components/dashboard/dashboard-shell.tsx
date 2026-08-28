@@ -53,9 +53,9 @@ export function DashboardShell() {
     ])
   }
 
-  if (portfolioQuery.isLoading) return <DashboardSkeleton />
-  if (portfolioQuery.isError || !portfolioQuery.data) {
-    return <main className="mx-auto flex min-h-screen w-full max-w-3xl items-center px-4"><DataRegionState description={apiErrorDescription(portfolioQuery.error)} onRetry={() => { void portfolioQuery.refetch() }} state="error" /></main>
+  if (portfolioQuery.isLoading && !portfolioQuery.data) return <DashboardSkeleton />
+  if (!portfolioQuery.data) {
+    return <main className="mx-auto flex min-h-screen w-full max-w-3xl items-center px-4"><DataRegionState description={apiErrorDescription(portfolioQuery.error)} onRetry={() => { void portfolioQuery.refetch() }} retrying={portfolioQuery.isFetching} state="error" /></main>
   }
   const analysis = portfolioQuery.data
   const hasDividendFilters = Boolean(dividendFilters.from || dividendFilters.to || dividendFilters.symbol || (dividendFilters.kind && dividendFilters.kind !== "ALL"))
@@ -70,6 +70,9 @@ export function DashboardShell() {
         onRefresh={refresh}
         refreshing={refreshing}
       />
+      {portfolioQuery.isError
+        ? <DataRegionState description={apiErrorDescription(portfolioQuery.error)} onRetry={() => { void portfolioQuery.refetch() }} retrying={portfolioQuery.isFetching} state="error" />
+        : null}
       {!hasActivity ? (
         <DataRegionState description="İlk USD katkınızı ve bağlı alımınızı İşlem Ekle akışından kaydedin." state="empty" />
       ) : (
@@ -82,7 +85,7 @@ export function DashboardShell() {
                 series={seriesQuery.data}
               />
             )
-              : <DataRegionState description={seriesQuery.error instanceof Error ? seriesQuery.error.message : undefined} onRetry={() => { void seriesQuery.refetch() }} state="partial" />}
+              : <DataRegionState description={seriesQuery.error instanceof Error ? seriesQuery.error.message : undefined} onRetry={() => { void seriesQuery.refetch() }} retrying={seriesQuery.isFetching} state="partial" />}
           <Tabs onValueChange={(value) => filters.setActiveTab(value as DashboardTab)} value={filters.activeTab}>
             <TabsList aria-label="Portföy detayları" className="grid h-auto w-full grid-cols-2 sm:grid-cols-5">
               {(Object.keys(tabLabels) as DashboardTab[]).map((tab) => <TabsTrigger key={tab} value={tab}>{tabLabels[tab]}</TabsTrigger>)}
