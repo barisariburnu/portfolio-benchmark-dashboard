@@ -153,3 +153,47 @@ production migration in Task 6:
 
 Task 6 owns the fresh production dump, migration, restore output, loaded screenshots, and final
 evidence identifiers. Do not mark the legacy T043/T044 evidence tasks complete before those checks.
+
+## 9. Release evidence — 2026-08-28 USD-only migration
+
+Task 6 passed on reviewed runtime commit
+`dde346b32662229c339a68083ae53b74afcdaa34`. Deployment used an isolated clean detached source;
+the dirty saved server checkout was preserved.
+
+- Rollback pair `20260828T104623Z`: prior image
+  `sha256:929b657bf9f931f17fb967af8dffcbecc113a7a8488cd1e74620790b83df2afe`,
+  tag `portfolio-benchmark-dashboard-app:rollback-20260828T104623Z`, and fresh dump
+  `portfolio-20260828T104623Z.dump`.
+- Dump SHA-256:
+  `3881a7cf6eec49c2db53df84cfd4b66f75539e327c72a5d87af297036fd73d9e`;
+  dump and checksum modes were `0600`.
+- Restore smoke returned `RESTORE_STATUS=VERIFIED`; retained fingerprints matched at
+  `6d209daa9fe36c0f8600f8fae23fbf9c8da4dd7fc65cfabce8cadb387e3f7c90`.
+  The verified temporary database was removed. The intentional migration input contained 290 FX
+  rows.
+- Migration `20260827190000_drop_fx_observation` completed at
+  `2026-08-28T10:54:35.892520Z`. The healthy replacement image is
+  `sha256:81364128b999f12cd7291fc8073d79af6608d08b8709455be53c0ffb503ae941`.
+  Only the application container changed; PostgreSQL identity, volume, networks, and loopback
+  `127.0.0.1:55437` mapping remained unchanged.
+- Repeated authenticated portfolio and timeseries bodies were byte-identical with SHA-256 values
+  `71f26325b511ae931453bdc02258ff1c1051884776e84ba3f425ad630bb9af50` and
+  `41a4e978855519c845ac7873265d68e5890f75ff59238092d71753567aba39af`.
+  API/database benchmark order matched; holdings and dividend reconciliation passed with exact
+  values retained only in ignored local evidence.
+- Authenticated `/api/exchange-rate` returned 404, USD-only structures contained no TRY/FX field,
+  and browser traffic contained no exchange-rate request.
+- Server loopback access passed, non-loopback database access was refused, and an equivalent
+  unique-port SSH forward proved the documented DBeaver pattern.
+- Exactly six final screenshots under
+  `.artifacts/production-acceptance/screenshots/` were visually approved. Their SHA-256 values,
+  in overview desktop/mobile, holdings desktop/mobile, and manager desktop/mobile order, are:
+  `1c0447c6351c94370351e6c573e8fea313b5deabbcb66695e44c547d070732fa`,
+  `618fb7a9cfb7ef23f5d164941f0fd4f38a2aeb90f1ba5bd9bc1a2677214e1cb2`,
+  `d3fb6e8403596b1afa9eeb927d45fc36bbfe088a8e1a89ef378da602a22fe67d`,
+  `885e7de3e486a5112b16e5815ddb02b110f867ccc35264bcdcab289fe669949f`,
+  `bf1e0b00de6f559c8a82c6a53289fb40e9a6be79e400acfc02d2f4e32f7fd1d8`, and
+  `d4529138dbedf9da03af1af637067b7be3b327bd4590b44fed74eb48644a221f`.
+
+Sensitive bodies, screenshots, holdings, exact totals, and cookies were not tracked. Production
+acceptance was read-only at the product layer; no benchmark or transaction mutation was performed.

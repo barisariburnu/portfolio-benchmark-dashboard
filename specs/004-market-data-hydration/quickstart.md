@@ -143,3 +143,23 @@ pre-change dump, current dump, and previous image must not be retired during thi
 - Fresh gates after the fix: `npm test` PASS — 54 files passed, 1 skipped; 210 tests passed,
   11 skipped. `npm run lint`, `npm run typecheck`, and `npm run build` also passed with only the
   three already recorded Next navigation warnings.
+
+### 2026-08-27 — Production acceptance
+
+- Deployed commit `cfda38ef19ba7cf0d5109892e45ce1c6acdda4b4`; the application and PostgreSQL
+  containers were healthy, and the network smoke again proved private application access,
+  loopback-only PostgreSQL on `127.0.0.1:55437`, and refused non-loopback DB access.
+- Authenticated portfolio and timeseries reads returned 200. Retained coverage included both open
+  holdings, all 11 ordered pure-adjusted-close benchmarks, and the historical USD/TRY series
+  through the valuation window. Exact holdings and financial values remain in secured local
+  evidence; tracked history retains only the redacted pass statement.
+- Repeated same-day portfolio and timeseries bodies were byte-equivalent by SHA-256; observation
+  counts and maximum fetch times did not advance. Lifetime and year-to-date net dividends matched
+  the secured preflight evidence; exact financial values are intentionally omitted here.
+- Post-hydration backup `portfolio-20260827T130817Z.dump` succeeded. Restore into the isolated
+  `portfolio_restore_20260827_130817` database returned `RESTORE_STATUS=VERIFIED`, including full
+  benchmark/market/FX content digests; the temporary database was then dropped.
+- Headless Chromium acceptance at 1440×900 and 390×844 found no generic loading error, displayed
+  the Total Dividends KPI, rendered 11 pure benchmark rows, produced no failed API responses, and
+  had no horizontal page overflow. Evidence images are retained in the ignored local
+  `.artifacts/production-acceptance` directory.

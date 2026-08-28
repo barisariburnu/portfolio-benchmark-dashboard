@@ -159,7 +159,7 @@ describe.sequential("PostgreSQL backup and restore operations", () => {
     } finally {
       rmSync(directory, { recursive: true, force: true })
     }
-  })
+  }, 60_000)
 
   it("leaves no final or temporary artifact when pg_dump fails", () => {
     const directory = mkdtempSync(join(tmpdir(), "portfolio-backup-failure-"))

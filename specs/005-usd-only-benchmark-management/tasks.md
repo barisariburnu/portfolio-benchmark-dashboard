@@ -166,14 +166,14 @@ production evidence for all stories.
 - [ ] T049 Implement stable full-row retained fingerprints in scripts/db-fingerprint.sql and use them in scripts/db-restore-smoke.sh
 - [ ] T050 Update restore and rollback procedure in docs/runbooks/production-cutover.md and specs/004-market-data-hydration/quickstart.md without marking visual acceptance complete
 - [ ] T051 Run migration, backup/restore, negative-corruption, full unit, integration, contract, component, E2E, lint, typecheck, build, and diff-check gates and commit as chore: drop legacy FX persistence safely
-- [ ] T052 [P] Add credential-from-environment production Playwright configuration in playwright.production.config.ts
-- [ ] T053 [P] Add loaded overview, holdings, manager, no-TRY, no-quality-note, no-skeleton, and no-overflow assertions in tests/e2e/production-acceptance.spec.ts
-- [ ] T054 Run speckit-converge and speckit-analyze, implement appended work, and require zero critical/high inconsistencies in specs/005-usd-only-benchmark-management/tasks.md
-- [ ] T055 Create and verify a fresh production dump/checksum, rollback image, temporary restore, retained fingerprints, USD totals, dividend totals, benchmark order, and expected FX row count; record redacted evidence in docs/runbooks/production-cutover.md
-- [ ] T056 Deploy the exact reviewed commit, apply the versioned migration, preserve 127.0.0.1:55437, and rollback on migration/health/auth/reconciliation failure using docs/runbooks/production-cutover.md
-- [ ] T057 Verify repeated authenticated USD-only API hashes, benchmark order, holdings, lifetime/YTD dividends, absence of exchange-rate traffic, and loopback/tunnel database exposure in specs/005-usd-only-benchmark-management/quickstart.md
-- [ ] T058 Capture and inspect six loaded desktop/mobile overview, holdings, and benchmark-manager screenshots under .artifacts/production-acceptance/
-- [ ] T059 Mark specs/004-market-data-hydration/tasks.md T043/T044 complete only after T049 and T058 pass, then record exact commit/image/dump/hash/timestamp evidence in specs/005-usd-only-benchmark-management/quickstart.md
+- [x] T052 [P] Add credential-from-environment production Playwright configuration in playwright.production.config.ts
+- [x] T053 [P] Add loaded overview, holdings, manager, no-TRY, no-quality-note, no-skeleton, and no-overflow assertions in tests/e2e/production-acceptance.spec.ts
+- [x] T054 Run speckit-converge and speckit-analyze, implement appended work, and require zero critical/high inconsistencies in specs/005-usd-only-benchmark-management/tasks.md
+- [x] T055 Create and verify a fresh production dump/checksum, rollback image, temporary restore, retained fingerprints, USD totals, dividend totals, benchmark order, and expected FX row count; record redacted evidence in docs/runbooks/production-cutover.md
+- [x] T056 Deploy the exact reviewed commit, apply the versioned migration, preserve 127.0.0.1:55437, and rollback on migration/health/auth/reconciliation failure using docs/runbooks/production-cutover.md
+- [x] T057 Verify repeated authenticated USD-only API hashes, benchmark order, holdings, lifetime/YTD dividends, absence of exchange-rate traffic, and loopback/tunnel database exposure in specs/005-usd-only-benchmark-management/quickstart.md
+- [x] T058 Capture and inspect six loaded desktop/mobile overview, holdings, and benchmark-manager screenshots under .artifacts/production-acceptance/
+- [x] T059 Mark specs/004-market-data-hydration/tasks.md T043/T044 complete only after T049 and T058 pass, then record exact commit/image/dump/hash/timestamp evidence in specs/005-usd-only-benchmark-management/quickstart.md
 - [ ] T060 Request final code review, resolve validated findings with TDD, rerun all affected gates, and commit production evidence without merging
 
 ---

@@ -194,9 +194,9 @@ in project files.
 Supply values through environment variables:
 
 ```powershell
-$env:PRODUCTION_BASE_URL = "https://portfolio.barisariburnu.com.tr"
-$env:PRODUCTION_USERNAME = "<from secret store>"
-$env:PRODUCTION_PASSWORD = "<from secret store>"
+$env:PORTFOLIO_BASE_URL = "https://portfolio.barisariburnu.com.tr"
+$env:PORTFOLIO_USERNAME = "<from secret store>"
+$env:PORTFOLIO_PASSWORD = "<from secret store>"
 npx.cmd playwright test tests/e2e/production-acceptance.spec.ts --config=playwright.production.config.ts
 ```
 
@@ -234,3 +234,58 @@ Append to this guide and the production runbook only after proof:
 Keep `specs/004-market-data-hydration/tasks.md` T043/T044 unchecked until the strengthened restore
 and loaded visual evidence pass. Do not merge until final review reports ready and the owner asks
 to merge.
+
+## 12. Production Evidence — 2026-08-28
+
+Production acceptance passed against reviewed runtime commit
+`dde346b32662229c339a68083ae53b74afcdaa34`. The saved server checkout remained dirty only in its
+legacy SQLite file and was not reset, cleaned, or overwritten; the image was built from a separate
+clean detached source at the reviewed commit.
+
+- Rollback pair timestamp: `20260828T104623Z`.
+- Prior image / protected tag:
+  `sha256:929b657bf9f931f17fb967af8dffcbecc113a7a8488cd1e74620790b83df2afe` /
+  `portfolio-benchmark-dashboard-app:rollback-20260828T104623Z`.
+- Fresh dump: `portfolio-20260828T104623Z.dump`, mode `0600`, with an adjacent checksum file.
+  SHA-256: `3881a7cf6eec49c2db53df84cfd4b66f75539e327c72a5d87af297036fd73d9e`.
+- Restore smoke: `RESTORE_STATUS=VERIFIED`; restore-log SHA-256
+  `946c9b3910d91ba3e96aa89940edbf619efa3ac1daf6994b240f94aaa95ef33c`.
+  The allowlisted temporary database was dropped only after verification.
+- Retained fingerprint before and after:
+  `6d209daa9fe36c0f8600f8fae23fbf9c8da4dd7fc65cfabce8cadb387e3f7c90`.
+  The intentional pre-drop FX count was 290 rows.
+- Migration `20260827190000_drop_fx_observation` finished at
+  `2026-08-28T10:54:35.892520Z`.
+- Healthy application image:
+  `sha256:81364128b999f12cd7291fc8073d79af6608d08b8709455be53c0ffb503ae941`;
+  PostgreSQL container, volume, networks, and `127.0.0.1:55437` mapping were unchanged.
+- Authenticated login and both repeated portfolio/timeseries reads returned HTTP 200.
+  Repeated bodies were byte-identical: portfolio SHA-256
+  `71f26325b511ae931453bdc02258ff1c1051884776e84ba3f425ad630bb9af50`;
+  timeseries SHA-256
+  `41a4e978855519c845ac7873265d68e5890f75ff59238092d71753567aba39af`.
+- API structures were USD-only. Holdings and lifetime/YTD dividend values were verified locally
+  without recording their values; redacted hashes are
+  `e6d034d3fe343b9c3d1033ffd559d11d4388e96120d736a7d0c1327540f39292` and
+  `21b71adb4d619499752a3689281c6de2ef3564ecd584e1e86b855ceda3459594`.
+  API and database benchmark-order hashes matched at
+  `8b29f7ba5d805823e2090546b4768eb6cd06169f6bb0853560f43e180363ecb2`.
+- Authenticated `/api/exchange-rate` returned 404, API structures contained no TRY/FX fields,
+  and the browser run observed no exchange-rate request.
+- PostgreSQL accepted the server loopback probe, refused the non-loopback probe, and accepted the
+  equivalent unique-local-port SSH forward used by DBeaver. No public database exposure was added.
+- The final Playwright run passed both projects and created exactly six files under the ignored
+  `.artifacts/production-acceptance/screenshots/` directory. All six were visually inspected and
+  approved with loaded content, no spinner/skeleton/error, and no horizontal overflow:
+  - `overview-desktop.png`: `1c0447c6351c94370351e6c573e8fea313b5deabbcb66695e44c547d070732fa`
+  - `overview-mobile.png`: `618fb7a9cfb7ef23f5d164941f0fd4f38a2aeb90f1ba5bd9bc1a2677214e1cb2`
+  - `holdings-desktop.png`: `d3fb6e8403596b1afa9eeb927d45fc36bbfe088a8e1a89ef378da602a22fe67d`
+  - `holdings-mobile.png`: `885e7de3e486a5112b16e5815ddb02b110f867ccc35264bcdcab289fe669949f`
+  - `benchmark-manager-desktop.png`:
+    `bf1e0b00de6f559c8a82c6a53289fb40e9a6be79e400acfc02d2f4e32f7fd1d8`
+  - `benchmark-manager-mobile.png`:
+    `d4529138dbedf9da03af1af637067b7be3b327bd4590b44fed74eb48644a221f`
+
+Raw authenticated bodies, screenshots, holdings, exact financial totals, and transient cookies
+remain untracked. The cookie artifact was removed after acceptance. No benchmark definition or
+transaction command was issued during production acceptance.
