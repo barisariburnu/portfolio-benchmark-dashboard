@@ -1,6 +1,9 @@
 import { execFileSync } from "node:child_process"
 import {
+  copyFileSync,
+  cpSync,
   mkdtempSync,
+  mkdirSync,
   readFileSync,
   readdirSync,
   rmSync,
@@ -35,6 +38,13 @@ function dockerPrismaUrl(database = parsedDatabaseUrl.pathname.slice(1)): string
   return url.toString()
 }
 
+function localPrismaUrl(database: string): string {
+  const url = new URL(databaseUrl)
+  url.pathname = `/${database}`
+  url.searchParams.set("schema", "public")
+  return url.toString()
+}
+
 function mount(path: string, target: string, readOnly = false): string {
   return `${resolve(path)}:${target}${readOnly ? ":ro" : ""}`
 }
@@ -52,18 +62,56 @@ function runPostgresTool(args: string[], environment: Record<string, string>): s
   ], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
 }
 
-function createBackup(directory: string, timestamp = "20260826T120000Z"): string {
+function createBackup(
+  directory: string,
+  timestamp = "20260826T120000Z",
+  database = parsedDatabaseUrl.pathname.slice(1),
+): string {
   runPostgresTool([
     "-v", mount("scripts", "/scripts", true),
     "-v", mount(directory, "/backups"),
     "sh", "/scripts/db-backup.sh",
   ], {
-    DATABASE_URL: dockerUrl(),
+    DATABASE_URL: dockerUrl(database),
     BACKUP_DIR: "/backups",
     BACKUP_TIMESTAMP: timestamp,
     BACKUP_RETENTION_DAYS: "30",
   })
   return join(directory, `portfolio-${timestamp}.dump`)
+}
+
+function runPrismaDeploy(database: string, schemaPath: string): void {
+  execFileSync(process.execPath, [
+    resolve("node_modules/prisma/build/index.js"),
+    "migrate",
+    "deploy",
+    `--config=${resolve("prisma.runtime.config.mjs")}`,
+    `--schema=${resolve(schemaPath)}`,
+  ], {
+    encoding: "utf8",
+    env: { ...process.env, DATABASE_URL: localPrismaUrl(database) },
+    stdio: ["ignore", "pipe", "pipe"],
+  })
+}
+
+function createPreDropMigrationTree(directory: string): string {
+  const prismaDirectory = join(directory, "prisma")
+  const migrationsDirectory = join(prismaDirectory, "migrations")
+  mkdirSync(migrationsDirectory, { recursive: true })
+  copyFileSync(resolve("prisma/schema.prisma"), join(prismaDirectory, "schema.prisma"))
+  copyFileSync(
+    resolve("prisma/migrations/migration_lock.toml"),
+    join(migrationsDirectory, "migration_lock.toml"),
+  )
+  for (const entry of readdirSync(resolve("prisma/migrations"), { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name === "20260827190000_drop_fx_observation") continue
+    cpSync(
+      resolve("prisma/migrations", entry.name),
+      join(migrationsDirectory, entry.name),
+      { recursive: true },
+    )
+  }
+  return join(prismaDirectory, "schema.prisma")
 }
 
 async function createDatabase(name: string): Promise<void> {
@@ -134,9 +182,12 @@ describe.sequential("PostgreSQL backup and restore operations", () => {
   it("restores only into an empty target, deploys migrations, and reconciles source aggregates", async () => {
     const directory = mkdtempSync(join(tmpdir(), "portfolio-restore-"))
     const databaseName = `portfolio_restore_test_${process.pid}`
+    const failureDatabaseName = `portfolio_restore_test_failure_${process.pid}`
     const source = new Pool({ connectionString: databaseUrl })
     await dropDatabase(databaseName)
+    await dropDatabase(failureDatabaseName)
     await createDatabase(databaseName)
+    await createDatabase(failureDatabaseName)
 
     try {
       await source.query(`delete from "User" where id = 'backup-fingerprint-user'`)
@@ -162,15 +213,22 @@ describe.sequential("PostgreSQL backup and restore operations", () => {
       const output = runPostgresTool([
         "-v", mount("scripts", "/scripts", true),
         "-v", mount("prisma", "/app/prisma", true),
+        "-v", mount("tests/fixtures/validate-prisma-invocation.sh", "/fixtures/prisma-validator", true),
         "-v", mount(directory, "/backups", true),
+        "-v", mount(directory, "/evidence"),
         "sh", "-c",
-        "printf '#!/bin/sh\\nexit 0\\n' >/tmp/prisma && chmod +x /tmp/prisma && PRISMA_BIN=/tmp/prisma sh /scripts/db-restore-smoke.sh /backups/portfolio-20260826T120200Z.dump",
+        "cp /fixtures/prisma-validator /tmp/prisma && chmod +x /tmp/prisma && PRISMA_BIN=/tmp/prisma sh /scripts/db-restore-smoke.sh /backups/portfolio-20260826T120200Z.dump",
       ], {
         RESTORE_DATABASE_URL: dockerPrismaUrl(databaseName),
         SOURCE_DATABASE_URL: dockerPrismaUrl(),
         FINGERPRINT_SQL_PATH: "/scripts/db-fingerprint.sql",
+        EXPECTED_PRISMA_DATABASE_URL: dockerPrismaUrl(databaseName),
+        PRISMA_INVOCATION_PATH: "/evidence/prisma-invocation.txt",
       })
       expect(output).toContain("RESTORE_STATUS=VERIFIED")
+      expect(readFileSync(join(directory, "prisma-invocation.txt"), "utf8").trim()).toBe(
+        "migrate deploy --config=/app/prisma.runtime.config.mjs --schema=/app/prisma/schema.prisma",
+      )
 
       const fingerprintSql = readFileSync(resolve("scripts/db-fingerprint.sql"), "utf8")
 
@@ -182,6 +240,13 @@ describe.sequential("PostgreSQL backup and restore operations", () => {
       restoredUrl.search = ""
       const restored = new Pool({ connectionString: restoredUrl.toString() })
       try {
+        await restored.query(`set datestyle to 'ISO, MDY'`)
+        const isoDateStyle = await restored.query(fingerprintSql)
+        await restored.query(`set datestyle to 'SQL, DMY'`)
+        const sqlDateStyle = await restored.query(fingerprintSql)
+        expect(sqlDateStyle.rows[0]).toEqual(isoDateStyle.rows[0])
+
+        await restored.query(`set datestyle to 'ISO, MDY'`)
         const before = await restored.query(fingerprintSql)
         await restored.query(
           `update "Trade" set "commissionUSD" = "commissionUSD" + 0.01 where id = $1`,
@@ -218,11 +283,91 @@ describe.sequential("PostgreSQL backup and restore operations", () => {
         RESTORE_DATABASE_URL: dockerUrl(databaseName),
         SOURCE_DATABASE_URL: dockerUrl(),
       })).toThrow()
+
+      expect(() => runPostgresTool([
+        "-v", mount("scripts", "/scripts", true),
+        "-v", mount("prisma", "/app/prisma", true),
+        "-v", mount(directory, "/backups", true),
+        "sh", "-c",
+        "PRISMA_BIN=/bin/false sh /scripts/db-restore-smoke.sh /backups/portfolio-20260826T120200Z.dump",
+      ], {
+        RESTORE_DATABASE_URL: dockerPrismaUrl(failureDatabaseName),
+        SOURCE_DATABASE_URL: dockerPrismaUrl(),
+        FINGERPRINT_SQL_PATH: "/scripts/db-fingerprint.sql",
+      })).toThrow()
       expect(statSync(dump).size).toBeGreaterThan(0)
     } finally {
       await dropDatabase(databaseName)
+      await dropDatabase(failureDatabaseName)
       await source.query(`delete from "User" where id = 'backup-fingerprint-user'`)
       await source.end()
+      rmSync(directory, { recursive: true, force: true })
+    }
+  }, 60_000)
+
+  it("deploys the FX drop with real Prisma after restoring a pre-drop dump", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "portfolio-pre-fx-restore-"))
+    const sourceDatabaseName = `portfolio_restore_test_pre_fx_${process.pid}`
+    const targetDatabaseName = `portfolio_restore_test_post_fx_${process.pid}`
+    await dropDatabase(sourceDatabaseName)
+    await dropDatabase(targetDatabaseName)
+    await createDatabase(sourceDatabaseName)
+    await createDatabase(targetDatabaseName)
+
+    try {
+      const preDropSchema = createPreDropMigrationTree(directory)
+      runPrismaDeploy(sourceDatabaseName, preDropSchema)
+      const source = new Pool({ connectionString: localPrismaUrl(sourceDatabaseName) })
+      try {
+        await source.query(`
+          insert into "FxObservation" (
+            id, pair, "marketDate", source, rate, freshness, "fetchedAt"
+          ) values (
+            'pre-drop-fx', 'USDTRY', date '2026-08-26', 'fixture', 40, 'FRESH',
+            timestamptz '2026-08-26T18:00:00Z'
+          )
+        `)
+        const beforeDump = await source.query(`select count(*)::int as count from "FxObservation"`)
+        expect(beforeDump.rows[0].count).toBe(1)
+      } finally {
+        await source.end()
+      }
+
+      const dump = createBackup(directory, "20260826T120300Z", sourceDatabaseName)
+      runPostgresTool([
+        "-v", mount(directory, "/backups", true),
+        "sh", "-c",
+        "pg_restore --exit-on-error --no-owner --no-privileges --dbname=\"$RESTORE_DATABASE_URL\" /backups/portfolio-20260826T120300Z.dump",
+      ], { RESTORE_DATABASE_URL: dockerUrl(targetDatabaseName) })
+
+      const target = new Pool({ connectionString: localPrismaUrl(targetDatabaseName) })
+      try {
+        const beforeDeploy = await target.query(`select count(*)::int as count from "FxObservation"`)
+        expect(beforeDeploy.rows[0].count).toBe(1)
+
+        runPrismaDeploy(targetDatabaseName, resolve("prisma/schema.prisma"))
+
+        const migration = await target.query(`
+          select count(*)::int as count
+          from "_prisma_migrations"
+          where migration_name = '20260827190000_drop_fx_observation'
+            and finished_at is not null
+            and rolled_back_at is null
+        `)
+        const table = await target.query(`
+          select count(*)::int as count
+          from information_schema.tables
+          where table_schema = 'public' and table_name = 'FxObservation'
+        `)
+        expect(migration.rows[0].count).toBe(1)
+        expect(table.rows[0].count).toBe(0)
+        expect(statSync(dump).size).toBeGreaterThan(0)
+      } finally {
+        await target.end()
+      }
+    } finally {
+      await dropDatabase(sourceDatabaseName)
+      await dropDatabase(targetDatabaseName)
       rmSync(directory, { recursive: true, force: true })
     }
   }, 60_000)

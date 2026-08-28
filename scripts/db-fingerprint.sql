@@ -43,7 +43,7 @@ counts as (
     encode(convert_to(id, 'UTF8'), 'hex')
       || chr(31) || encode(convert_to("userId", 'UTF8'), 'hex')
       || chr(31) || kind::text
-      || chr(31) || "marketDate"::text
+      || chr(31) || to_char("marketDate", 'YYYY-MM-DD')
       || chr(31) || "amountUSD"::text
       || chr(31) || sequence::text
       || chr(31) || coalesce(encode(convert_to("idempotencyKey", 'UTF8'), 'hex'), '<NULL>')
@@ -61,7 +61,7 @@ counts as (
       || chr(31) || encode(convert_to("userId", 'UTF8'), 'hex')
       || chr(31) || kind::text
       || chr(31) || encode(convert_to(symbol, 'UTF8'), 'hex')
-      || chr(31) || "marketDate"::text
+      || chr(31) || to_char("marketDate", 'YYYY-MM-DD')
       || chr(31) || "priceUSD"::text
       || chr(31) || quantity::text
       || chr(31) || "commissionUSD"::text
@@ -82,7 +82,7 @@ counts as (
       || chr(31) || encode(convert_to("userId", 'UTF8'), 'hex')
       || chr(31) || kind::text
       || chr(31) || encode(convert_to(symbol, 'UTF8'), 'hex')
-      || chr(31) || "marketDate"::text
+      || chr(31) || to_char("marketDate", 'YYYY-MM-DD')
       || chr(31) || coalesce("grossUSD"::text, '<NULL>')
       || chr(31) || coalesce("withholdingUSD"::text, '<NULL>')
       || chr(31) || "netUSD"::text
@@ -133,7 +133,7 @@ counts as (
   select md5(coalesce(string_agg(
     encode(convert_to(id, 'UTF8'), 'hex')
       || chr(31) || encode(convert_to(symbol, 'UTF8'), 'hex')
-      || chr(31) || "marketDate"::text
+      || chr(31) || to_char("marketDate", 'YYYY-MM-DD')
       || chr(31) || encode(convert_to(source, 'UTF8'), 'hex')
       || chr(31) || coalesce("closeUSD"::text, '<NULL>')
       || chr(31) || coalesce("adjustedCloseUSD"::text, '<NULL>')
