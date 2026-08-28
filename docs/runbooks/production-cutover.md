@@ -197,3 +197,45 @@ the dirty saved server checkout was preserved.
 
 Sensitive bodies, screenshots, holdings, exact totals, and cookies were not tracked. Production
 acceptance was read-only at the product layer; no benchmark or transaction mutation was performed.
+
+## 10. Final application-only remediation - 2026-08-28
+
+The final review reported READY with no Critical or Important findings at
+`31f86af1462f8572ec5a487106c00cefe877ac4d`. The diff from the deployed USD-only base
+`dde346b32662229c339a68083ae53b74afcdaa34` contained no Prisma schema, migration, database DDL,
+or persistent database mutation. No database backup, restore, or explicit migration was required
+for this application-only remediation.
+
+- The branch was pushed normally without force or merge. Production build input was a clean
+  isolated detached checkout of the exact reviewed commit; the dirty saved server checkout was
+  not reset, cleaned, or used as build context.
+- Prior healthy image
+  `sha256:81364128b999f12cd7291fc8073d79af6608d08b8709455be53c0ffb503ae941`
+  remains protected by
+  `portfolio-benchmark-dashboard-app:rollback-remediation-retry-20260828T145731Z`.
+- The replacement image is
+  `sha256:1a970e24fde668f8318b04b1d2318d69ec52c2af666a9e4b2c83316222d429f4`;
+  healthy application container ID:
+  `a67e9215aaaf34345c57273bb2800e5834f7d25fea85936d63bea3883598a483`.
+- Build-log SHA-256:
+  `795a9ee1471de78c31c37eb142260c4c62974fe1fbb4bcba73847bcb49c32be2`.
+  Final compose/check-log SHA-256 values:
+  `ecdd9e3e79536f3e0cc3a5b817d628ad821e6b8dc8ad9cebce337d77babb74bc` and
+  `51fe831177024b50f3c736bd997dd82ee6e7ae1fa1783f7c572d2845f1241022`.
+- Only the application container was replaced. PostgreSQL container
+  `a48a928f44d7e53d31a03889e8ce4c8b150591567bb4cb92294ad7900b719e93`, its mounts,
+  volume, networks, and loopback `127.0.0.1:55437` mapping were unchanged.
+- Docker health, the captured application bind login, and public login returned healthy/200.
+  The unauthenticated removed API remained protected with 401. Credentialed acceptance returned
+  404 for `/api/exchange-rate`.
+- Repeated credentialed portfolio and timeseries reads returned 200, were byte-identical, and
+  contained zero TRY tokens. SHA-256 values:
+  `01aff98836deda3b8e928535b4b28582ff9a392c0d224347459233b91d1801a2` and
+  `41a4e978855519c845ac7873265d68e5890f75ff59238092d71753567aba39af`.
+- Desktop and mobile Playwright acceptance passed. Exactly six refreshed PNGs were visually
+  approved with loaded responsive content, no loading/error state, no TRY leak, and no horizontal
+  overflow. Raw bodies, screenshots, financial values, and credentials remain ignored.
+
+Pre-success orchestration assertions caused automatic application-only rollbacks. Each rollback
+restored the exact prior image to healthy state and preserved PostgreSQL identity. The final
+instrumented deployment used canonical JSON topology comparisons and passed every named invariant.

@@ -289,3 +289,35 @@ clean detached source at the reviewed commit.
 Raw authenticated bodies, screenshots, holdings, exact financial totals, and transient cookies
 remain untracked. The cookie artifact was removed after acceptance. No benchmark definition or
 transaction command was issued during production acceptance.
+
+## 13. Final Remediation Evidence - 2026-08-28
+
+The application-only recovery changes passed final review at
+`31f86af1462f8572ec5a487106c00cefe877ac4d` with no Critical or Important findings. The reviewed
+range from `dde346b32662229c339a68083ae53b74afcdaa34` contained no Prisma schema, migration,
+database DDL, or persistent database mutation, so no database backup, restore, or explicit
+migration was performed for this release.
+
+- Exact healthy image:
+  `sha256:1a970e24fde668f8318b04b1d2318d69ec52c2af666a9e4b2c83316222d429f4`.
+- Healthy application container:
+  `a67e9215aaaf34345c57273bb2800e5834f7d25fea85936d63bea3883598a483`.
+- Protected prior image:
+  `sha256:81364128b999f12cd7291fc8073d79af6608d08b8709455be53c0ffb503ae941`,
+  tagged `portfolio-benchmark-dashboard-app:rollback-remediation-retry-20260828T145731Z`.
+- PostgreSQL container remained
+  `a48a928f44d7e53d31a03889e8ce4c8b150591567bb4cb92294ad7900b719e93`; canonical port,
+  mount, volume, network, and loopback checks passed without database commands.
+- Build, compose, and named-check log hashes are
+  `795a9ee1471de78c31c37eb142260c4c62974fe1fbb4bcba73847bcb49c32be2`,
+  `ecdd9e3e79536f3e0cc3a5b817d628ad821e6b8dc8ad9cebce337d77babb74bc`, and
+  `51fe831177024b50f3c736bd997dd82ee6e7ae1fa1783f7c572d2845f1241022`.
+- Fresh credentialed repeated bodies were byte-identical and contained zero TRY tokens:
+  portfolio `01aff98836deda3b8e928535b4b28582ff9a392c0d224347459233b91d1801a2`;
+  timeseries `41a4e978855519c845ac7873265d68e5890f75ff59238092d71753567aba39af`.
+  Authenticated `/api/exchange-rate` returned 404.
+- Desktop/mobile Playwright passed 2/2. The refreshed six-image set passed visual QA with loaded
+  desktop and responsive mobile content, no spinner/error/TRY leak, and no horizontal overflow.
+
+Bodies, holdings, exact financial values, screenshots, credentials, and cookies remain ignored.
+No benchmark definition or transaction mutation was performed, and no merge occurred.
