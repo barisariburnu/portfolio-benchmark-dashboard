@@ -27,7 +27,10 @@ test("primary journey is keyboard operable with visible, named status", async ({
   }
   await expect(addButton).toBeFocused()
   expect(await addButton.evaluate((element) => getComputedStyle(element).boxShadow)).not.toBe("none")
-  await expect(page.getByText(/Güncel · 27 Ağustos 2026/).first()).toBeVisible()
+  const renderedDataDate = await page.getByText(/^Veri tarihi:/).textContent()
+  if (!renderedDataDate) throw new Error("Rendered data date is missing")
+  const formattedDataDate = renderedDataDate.replace(/^Veri tarihi:\s*/, "")
+  await expect(page.getByText(`Güncel · ${formattedDataDate}`, { exact: true }).first()).toBeVisible()
   await page.keyboard.press("Enter")
   await expect(page.getByRole("dialog", { name: "Yeni İşlem" })).toBeVisible()
   await expect(page.getByLabel("İşlem türü")).toBeFocused()
